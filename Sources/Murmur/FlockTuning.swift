@@ -261,6 +261,16 @@ final class FlockSettings {
     var murmurOnly: Bool = false {
         didSet { if murmurOnly != oldValue { onMurmurOnlyChange?(murmurOnly) } }
     }
+    /// The normal window's background: frosted glass you can see through
+    /// (the default), or solid black. Saved, but not part of presets.
+    var frostedGlass: Bool = UserDefaults.standard.object(forKey: "frostedGlass") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(frostedGlass, forKey: "frostedGlass")
+            if frostedGlass != oldValue { onFrostedGlassChange?(frostedGlass) }
+        }
+    }
+    @ObservationIgnored var onFrostedGlassChange: ((Bool) -> Void)?
+
     /// The app delegate restyles the window when murmur-only mode changes.
     @ObservationIgnored var onMurmurOnlyChange: ((Bool) -> Void)?
 

@@ -30,7 +30,19 @@ struct MeterView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: flockSettings.showTuningPanel)
-        .background(.black)
+        .background {
+            if flockSettings.frostedGlass {
+                // Frosted glass: what's behind the window shows through,
+                // blurred, under a dark tint so the flock stays readable.
+                ZStack {
+                    FrostedGlass()
+                    Color.black.opacity(0.35)
+                }
+                .ignoresSafeArea()
+            } else {
+                Color.black.ignoresSafeArea()
+            }
+        }
         .environment(\.colorScheme, .dark)
     }
 
@@ -153,4 +165,17 @@ private struct PermissionView: View {
         }
         .frame(maxWidth: 380)
     }
+}
+
+/// A blur of whatever is behind the window.
+private struct FrostedGlass: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .hudWindow
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }

@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = "Murmur"
+        window.frosted = flockSettings.frostedGlass
+        window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
         // Don't let SwiftUI resize the window to fit its content (opening the
         // tuning panel, a relaunch): the window keeps the size Paul gave it.
@@ -53,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
+        flockSettings.onFrostedGlassChange = { [weak window] on in window?.frosted = on }
         // Esc leaves murmur-only mode.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53, let settings = self?.flockSettings, settings.murmurOnly {
@@ -102,6 +105,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @MainActor
 final class MurmurWindow: NSWindow {
     private(set) var isMurmurOnly = false
+    /// Whether the normal window is see-through frosted glass.
+    var frosted = true {
+        didSet { if !isMurmurOnly { applyNormalBackground() } }
+    }
     private static let normalStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
 
     // A borderless window can't take key focus by default; it needs to, so
@@ -125,8 +132,7 @@ final class MurmurWindow: NSWindow {
             collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
         } else {
             styleMask = Self.normalStyle
-            isOpaque = true
-            backgroundColor = .windowBackgroundColor
+            applyNormalBackground()
             hasShadow = true
             level = .normal
             isMovableByWindowBackground = false
@@ -135,6 +141,13 @@ final class MurmurWindow: NSWindow {
         }
         setFrame(frameRect(forContentRect: content), display: true)
         makeKeyAndOrderFront(nil)
+    }
+
+    /// Frosted glass needs a see-through window; the blur itself is drawn
+    /// by the SwiftUI background.
+    func applyNormalBackground() {
+        isOpaque = !frosted
+        backgroundColor = frosted ? .clear : .windowBackgroundColor
     }
 }
 
