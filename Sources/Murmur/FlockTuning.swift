@@ -7,7 +7,7 @@ import Observation
 /// `orbRadius` in the same units. Times are in seconds.
 struct FlockTuning: Codable, Equatable {
     // MARK: Particles
-    var count: Int = 600
+    var count: Int = 1500
 
     // MARK: Murmuration (when quiet)
     /// How far a bird looks for neighbors.
@@ -22,7 +22,7 @@ struct FlockTuning: Codable, Equatable {
     var minSpeed: Float = 0.09927448
     var maxSpeed: Float = 0.33016926
     /// Soft wall: birds past this distance from center are steered back.
-    var roamRadius: Float = 0.72229475
+    var roamRadius: Float = 0.5933497
     var boundaryWeight: Float = 5.7454166
     /// The flock as a whole follows a slowly wandering point, which gives
     /// the big sweeping motions of a murmuration.
