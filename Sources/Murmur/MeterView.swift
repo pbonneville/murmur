@@ -26,7 +26,9 @@ struct MeterView: View {
 
     private var normal: some View {
         HStack(spacing: 0) {
+            // Fill the window in every state, so the glass behind does too.
             content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             if flockSettings.showTuningPanel {
                 Divider()
                 TuningPanel(settings: flockSettings)
@@ -222,6 +224,14 @@ final class TunableBlurView: NSVisualEffectView {
 
     override func layout() {
         super.layout()
+        applyRadius()
+    }
+
+    // AppKit builds (and rebuilds) the backdrop layer here, with the full
+    // system radius. A new view often gets no layout after that, as when
+    // leaving murmur-only mode, so the radius has to be set here too.
+    override func updateLayer() {
+        super.updateLayer()
         applyRadius()
     }
 
