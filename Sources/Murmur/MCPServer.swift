@@ -262,6 +262,11 @@ final class MurmurMCP {
                     if let on = value as? Bool { settings.showTuningPanel = on; changed.append(key) } else { bad.append(key) }
                 case "murmurOnly":
                     if let on = value as? Bool { settings.murmurOnly = on; changed.append(key) } else { bad.append(key) }
+                case "windowVisible":
+                    if let on = value as? Bool, let w = window() {
+                        if on { NSApp.activate(); w.makeKeyAndOrderFront(nil) } else { w.orderOut(nil) }
+                        changed.append(key)
+                    } else { bad.append(key) }
                 case "window":
                     if let w = window(), let f = value as? [String: Any] {
                         var frame = w.frame
@@ -344,6 +349,7 @@ final class MurmurMCP {
             "sizeGuides": settings.showSizeGuides,
             "tuningPanel": settings.showTuningPanel,
             "murmurOnly": settings.murmurOnly,
+            "windowVisible": window()?.isVisible ?? false,
             "window": window().map { w -> [String: Int] in
                 let f = w.frame
                 return ["x": Int(f.minX), "y": Int(f.minY), "width": Int(f.width), "height": Int(f.height)]
@@ -406,7 +412,7 @@ final class MurmurMCP {
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window; the icon by the clock stays), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -414,6 +420,7 @@ final class MurmurMCP {
                     "sizeGuides": ["type": "boolean"],
                     "tuningPanel": ["type": "boolean"],
                     "murmurOnly": ["type": "boolean"],
+                    "windowVisible": ["type": "boolean"],
                     "window": [
                         "type": "object",
                         "properties": ["x": ["type": "number"], "y": ["type": "number"],

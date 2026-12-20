@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let flockSettings = FlockSettings()
     private var mcp: MurmurMCP?
     private var mainMenu: MainMenu?
+    private var statusMenu: StatusMenu?
     private var mcpServer: MCPServer?
     /// Target state for later steps (shapes, MCP commands). Unused in step 1.
     private let scene = OrbScene()
@@ -37,6 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.makeKeyAndOrderFront(nil)
         self.window = window
 
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
         for name in [NSWindow.didResizeNotification, NSWindow.didMoveNotification] {
             NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { _ in
                 MainActor.assumeIsolated {
@@ -61,6 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = MainMenu(settings: flockSettings, capture: controller)
         menu.install()
         mainMenu = menu
+        let status = StatusMenu(settings: flockSettings, window: { [weak self] in self?.window })
+        status.install()
+        statusMenu = status
 
         NSApp.activate()
         controller.start()
@@ -82,8 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Hiding the window (from the icon by the clock or MCP) keeps Murmur
+    /// running; closing it still quits, as before.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false
     }
 }
 
