@@ -24,10 +24,15 @@ struct OrbDotView: View {
     var tuning = Tuning()
 
     var body: some View {
-        TimelineView(.animation) { _ in
+        // Read the level per timeline tick and hand it to the Canvas as a
+        // value. If the Canvas closure reads it itself, SwiftUI sees no
+        // changed input and never redraws.
+        TimelineView(.animation) { timeline in
+            let now = CACurrentMediaTime()
+            let level = CGFloat(meter.level(at: now))
+            let frame = timeline.date
             Canvas { context, size in
-                let now = CACurrentMediaTime()
-                let level = CGFloat(meter.level(at: now))
+                _ = frame
                 draw(in: &context, size: size, level: level, time: now)
             }
         }
