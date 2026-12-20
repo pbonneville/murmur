@@ -38,7 +38,11 @@ final class FlockSimulation {
     private var slowLevel: Float = 0
     /// The user's voice, smoothed, and this frame's bounce from it.
     private var slowListen: Float = 0
-    private var listenKick: Float = 0
+    /// The listening bounce: a damped spring the user's voice plucks, so the
+    /// flock swells a little and springs back. Applied to what's drawn, not
+    /// to the birds' flight, so the flock's speed limits can't soak it up.
+    private var hop: Float = 0
+    private var hopVelocity: Float = 0
     private var lastTime: Double?
     /// Simulation time: runs at Speed × real time, drives all the motion.
     private var time: Double = 0
@@ -107,11 +111,26 @@ final class FlockSimulation {
         // The user's voice: a light bounce, strongest at the start of each
         // word (louder than the last moment), never a gather.
         slowListen += (listen - slowListen) * (1 - exp(-dt / 0.4))
-        listenKick = t.listenBounce * (0.35 * listen + 2.0 * max(listen - slowListen, 0))
+        // Plucked hardest at the start of each word, a little all the while.
+        let drive = t.listenBounce * (0.25 * listen + 3.0 * max(listen - slowListen, 0))
+        let omega: Float = 2 * .pi * 2.2, zeta: Float = 0.3
+        hopVelocity += (omega * omega * (drive - hop) - 2 * zeta * omega * hopVelocity) * dt
+        hop += hopVelocity * dt
+        hop = min(max(hop, -1), 1.5)
         let stepDT = min(simDT + (dt - simDT) * gather, 1.0 / 30.0)
         time += Double(stepDT)
         if stepDT > 0 { integrate(dt: stepDT, level: level, t: t) }
         var snap = Snapshot(positions: positions, gather: gather, level: level)
+        // Listening: swell out from the flock's center and hop up a touch,
+        // only while it's a flock (the orb is Claude's).
+        let lift = hop * (1 - gather)
+        if abs(lift) > 0.0005 {
+            var center = SIMD3<Float>(repeating: 0)
+            for p in positions { center += p }
+            center /= Float(max(positions.count, 1))
+            let up = SIMD3<Float>(0, 0.05 * lift, 0)
+            snap.positions = positions.map { p in p + (p - center) * (0.16 * lift) + up }
+        }
         // Shimmer: light on the crests of the density waves, fading out as
         // the flock gathers into the orb.
         if t.shimmer > 0.001, let w = lastWave {
@@ -321,12 +340,6 @@ final class FlockSimulation {
                     let target = shapeTargets[i] * shapeScale
                     let toward = (target - p) * 12 - v * 2
                     flock = flock * (1 - 0.92 * hold) + toward * t.shapePull * shapeBlend
-                }
-                // Listening: a light bounce outward from the flock's center
-                // and up through the sheet, wherever the birds are.
-                if listenKick > 0.0005 {
-                    let out = rel / max(simd_length(rel), 0.05)
-                    flock += (out * 2.2 + body.up * 1.4) * listenKick
                 }
                 acc += flock * flockAmount
             }
