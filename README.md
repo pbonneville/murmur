@@ -28,7 +28,7 @@ macOS treats app audio capture as screen recording, so the first launch shows a 
 
 If permission is off, the window explains this and offers buttons to open Settings and relaunch.
 
-The build is ad-hoc signed, so after a rebuild macOS may ask for permission again. To avoid that, build with a stable signing identity: `SIGN_IDENTITY="Apple Development: …" make run`.
+**Signing, so permission sticks across rebuilds:** the build signs with the first "Apple Development" certificate in your keychain. Without one it falls back to ad-hoc signing, and macOS asks for permission again after every rebuild. To create one (free with any Apple ID): Xcode → Settings → Accounts → select your account → Manage Certificates… → + → Apple Development. To use a specific identity: `SIGN_IDENTITY="…" make run`.
 
 ## Layout
 
