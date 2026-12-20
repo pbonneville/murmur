@@ -33,6 +33,22 @@ final class FlockSimulation {
     private var lastTime: Double?
     private var time: Double = 0
 
+    // The flock as one body: a shared heading it travels along, the "up" of
+    // its sheet (tilted by banking), the direction turns sweep across it,
+    // and a short history of headings so a turn can reach each bird late.
+    private var heading = simd_normalize(SIMD3<Float>(1, 0.1, 0.3))
+    private var sheetUp = SIMD3<Float>(0, 1, 0)
+    private var waveDir = SIMD3<Float>(1, 0, 0)
+    private var headingHistory: [SIMD3<Float>] = []
+    private var historyTimes: [Double] = []
+    private var historyHead = 0
+    private static let historyLength = 180
+
+    // Per-bird nearest-neighbor scratch (topological: the k nearest birds,
+    // however far, within the search radius).
+    private var nearIndex: [Int32] = []
+    private var nearDist2: [Float] = []
+
     // Uniform grid for neighbor lookup, reused every frame.
     private var cellOf: [Int32] = []
     private var cellStart: [Int32] = []
@@ -81,6 +97,9 @@ final class FlockSimulation {
         homes.shuffle()
         cellOf = Array(repeating: 0, count: n)
         sorted = Array(repeating: 0, count: n)
+        headingHistory = []
+        historyTimes = []
+        historyHead = 0
     }
 
     /// Evenly spread points on a unit sphere.
@@ -109,20 +128,10 @@ final class FlockSimulation {
         let flockAmount = 1 - g
         let springK = t.springStrength * g * g
         let springC = t.springDamping * g
-        let w = Float(2 * Double.pi * Double(t.wanderSpeed) * time)
-        let wanderTarget = SIMD3<Float>(
-            sin(w * 0.7),
-            sin(w * 1.1 + 1.0) * 0.6,
-            sin(w * 0.9 + 2.0)
-        ) * t.roamRadius * 0.45
-
-        // Steer the flock as a whole: every bird gets the same push from the
-        // flock's center toward the wander target. A per-bird pull toward one
-        // point would squeeze the flock into a ball.
         var flockCenter = SIMD3<Float>(repeating: 0)
         for p in positions { flockCenter += p }
         flockCenter /= Float(max(n, 1))
-        let wanderPush = (wanderTarget - flockCenter) * t.wanderPull
+        let body = steerBody(center: flockCenter, dt: dt, t: t)
 
         // Orb motion: spin that speeds up with the voice, bands spinning at
         // different rates (shear), and waves rippling over the surface.
@@ -159,24 +168,66 @@ final class FlockSimulation {
                 var sep = SIMD3<Float>(repeating: 0)
                 var sumV = SIMD3<Float>(repeating: 0)
                 var sumP = SIMD3<Float>(repeating: 0)
-                var found = 0
-                forEachNeighbor(of: i, limit: t.maxNeighbors, radius2: neighborR2) { j, d2 in
+                let found = nearest(to: i, k: t.maxNeighbors, radius2: neighborR2)
+                for m in 0..<found {
+                    let j = Int(nearIndex[m])
                     let q = positions[j]
-                    let d = sqrt(d2)
+                    let d = sqrt(nearDist2[m])
                     if d < sepR, d > 0 {
                         sep += (p - q) / d * (1 - d / sepR)
                     }
                     sumV += velocities[j]
                     sumP += q
-                    found += 1
                 }
+                // Personal space acts mostly within the sheet, so a flat flock
+                // can stay thin instead of being pushed back into a ball.
+                sep -= body.up * simd_dot(sep, body.up) * min(t.flatness, 1) * 0.85
                 var flock = sep * t.separationWeight
                 if found > 0 {
                     let inv = 1 / Float(found)
                     flock += (sumV * inv - v) * t.alignmentWeight
                     flock += (sumP * inv - p) * t.cohesionWeight
                 }
-                flock += wanderPush
+
+                // Follow the flock's heading, as it was a moment ago for birds
+                // the turn hasn't reached yet, so turns ripple across.
+                let rel = p - flockCenter
+                let side = simd_dot(rel, waveDir) / max(body.halfWidth, 0.01)
+                let lag = Double(t.turnWave) * Double(min(max(0.5 - 0.5 * side, 0), 1))
+                let h = pastHeading(secondsAgo: lag)
+                // Density waves: a pulse of speed rolling through the flock
+                // along the turn direction bunches birds into bands that
+                // travel across the body.
+                let pulse = sin(body.waveNumber * simd_dot(rel, waveDir) - body.wavePhase)
+                let want = h * body.speed * (1 + 0.35 * t.densityWaves * pulse)
+                flock += (want - v) * t.wanderPull * 2
+
+                // Keep to the body's outline: a flattened ellipsoid around the
+                // flock's center, long axis across the heading, thin along
+                // the sheet's up. Free inside, pulled back from outside, so
+                // the edge stays crisp.
+                // The outline slowly morphs (lobes that grow and fold), so the
+                // body never settles into a plain ellipsoid.
+                let lf = simd_dot(rel, body.forward), la = simd_dot(rel, body.across)
+                let lu = simd_dot(rel, body.up)
+                let theta = atan2(la, lf)
+                let phi = atan2(lu, sqrt(lf * lf + la * la))
+                let morph = 1 + body.morph * (0.30 * sin(2 * theta + body.phase)
+                    + 0.22 * sin(3 * theta - 1.3 * body.phase + 1)
+                    + 0.18 * sin(2 * phi + theta + 0.8 * body.phase))
+                let a = lf / (body.halfLength * morph)
+                let b = la / (body.halfWidth * morph)
+                let c = lu / (body.halfThickness * morph)
+                let e = sqrt(a * a + b * b + c * c)
+                if e > 1 {
+                    let grad = body.forward * (a / body.halfLength) + body.across * (b / body.halfWidth)
+                        + body.up * (c / body.halfThickness)
+                    let gl = simd_length(grad)
+                    if gl > 0 { flock -= grad / gl * min(e - 1, 1.5) * t.edgeTightness * 4 }
+                }
+                // Settle into the sheet: damp motion across it.
+                flock -= body.up * simd_dot(v - h * body.speed, body.up) * t.flatness * 2
+
                 // The wall: birds start turning back at 90% of the roam radius,
                 // harder the closer they get, so Roam radius is the real edge
                 // (a hard limit below catches any that still reach it).
@@ -252,9 +303,11 @@ final class FlockSimulation {
 
     private func buildGrid(t: FlockTuning) {
         let n = positions.count
-        gridCell = max(t.neighborRadius, 0.02)
+        // Cells a third of the search radius, searched outward from the
+        // bird's own cell, so the search can stop once the k nearest are in.
+        gridCell = max(t.neighborRadius / 3, 0.02)
         gridHalf = t.roamRadius * 1.6
-        gridDim = min(max(Int((2 * gridHalf / gridCell).rounded(.up)), 1), 48)
+        gridDim = min(max(Int((2 * gridHalf / gridCell).rounded(.up)), 1), 32)
         gridCell = 2 * gridHalf / Float(gridDim)
         let cells = gridDim * gridDim * gridDim
         if cellCount.count != cells {
@@ -289,31 +342,161 @@ final class FlockSimulation {
         (cellCoord(p.z) * gridDim + cellCoord(p.y)) * gridDim + cellCoord(p.x)
     }
 
-    private func forEachNeighbor(of i: Int, limit: Int, radius2: Float, _ body: (Int, Float) -> Void) {
+    /// Fills `nearIndex`/`nearDist2` with the `k` nearest birds to `i` within
+    /// the search radius, nearest first. Returns how many were found.
+    private func nearest(to i: Int, k: Int, radius2: Float) -> Int {
+        let k = max(k, 1)
+        if nearIndex.count < k {
+            nearIndex = Array(repeating: 0, count: k)
+            nearDist2 = Array(repeating: 0, count: k)
+        }
         let p = positions[i]
         let cx = cellCoord(p.x), cy = cellCoord(p.y), cz = cellCoord(p.z)
+        let reach = Int((sqrt(radius2) / gridCell).rounded(.up))
         var found = 0
-        for z in max(cz - 1, 0)...min(cz + 1, gridDim - 1) {
-            for y in max(cy - 1, 0)...min(cy + 1, gridDim - 1) {
-                for x in max(cx - 1, 0)...min(cx + 1, gridDim - 1) {
-                    let c = (z * gridDim + y) * gridDim + x
-                    let start = Int(cellStart[c])
-                    let end = start + Int(cellCount[c])
-                    var k = start
-                    while k < end {
-                        let j = Int(sorted[k])
-                        k += 1
-                        if j == i { continue }
-                        let d2 = simd_length_squared(positions[j] - p)
-                        if d2 < radius2 {
-                            body(j, d2)
-                            found += 1
-                            if found >= limit { return }
+        for ring in 0...reach {
+            // Every cell in this ring is at least (ring - 1) cells away.
+            if found == k {
+                let gap = Float(ring - 1) * gridCell
+                if gap > 0 && gap * gap >= nearDist2[k - 1] { break }
+            }
+            for z in (cz - ring)...(cz + ring) where z >= 0 && z < gridDim {
+                for y in (cy - ring)...(cy + ring) where y >= 0 && y < gridDim {
+                    let onShell = abs(z - cz) == ring || abs(y - cy) == ring
+                    let step = onShell ? 1 : max(2 * ring, 1)
+                    var x = cx - ring
+                    while x <= cx + ring {
+                        defer { x += step }
+                        guard x >= 0 && x < gridDim else { continue }
+                        let c = (z * gridDim + y) * gridDim + x
+                        let start = Int(cellStart[c])
+                        let end = start + Int(cellCount[c])
+                        var s = start
+                        while s < end {
+                            let j = Int(sorted[s])
+                            s += 1
+                            if j == i { continue }
+                            let d2 = simd_length_squared(positions[j] - p)
+                            guard d2 < radius2 else { continue }
+                            if found == k && d2 >= nearDist2[k - 1] { continue }
+                            // Insertion into the sorted short list.
+                            var m = found < k ? found : k - 1
+                            while m > 0 && nearDist2[m - 1] > d2 {
+                                nearDist2[m] = nearDist2[m - 1]
+                                nearIndex[m] = nearIndex[m - 1]
+                                m -= 1
+                            }
+                            nearDist2[m] = d2
+                            nearIndex[m] = Int32(j)
+                            if found < k { found += 1 }
                         }
                     }
                 }
             }
         }
+        return found
+    }
+
+    // MARK: The flock as one body
+
+    struct Body {
+        var forward: SIMD3<Float>
+        var across: SIMD3<Float>
+        var up: SIMD3<Float>
+        var halfLength: Float
+        var halfWidth: Float
+        var halfThickness: Float
+        var speed: Float
+        var morph: Float
+        var phase: Float
+        var waveNumber: Float
+        var wavePhase: Float
+    }
+
+    /// Turns the shared heading toward a slowly wandering direction (and back
+    /// toward the middle when the flock nears the edge), banks the sheet into
+    /// the turn, and records the heading for the turn wave.
+    private func steerBody(center: SIMD3<Float>, dt: Float, t: FlockTuning) -> Body {
+        let w = Float(2 * Double.pi * Double(t.wanderSpeed) * time)
+        var desired = SIMD3<Float>(
+            sin(w * 0.7) + 0.6 * sin(w * 1.9 + 0.5),
+            0.5 * sin(w * 1.1 + 1.0),
+            sin(w * 0.9 + 2.0) + 0.6 * sin(w * 1.6 + 3.0)
+        )
+        // Room the center has before the body reaches the roam edge.
+        let room = max(t.roamRadius * (1 - t.bodySize), 0.08)
+        let off = simd_length(center)
+        if off > room * 0.4 {
+            desired -= center / max(off, 0.0001) * ((off - room * 0.4) / room) * 4
+        }
+        if simd_length(desired) < 0.0001 { desired = heading }
+        desired = simd_normalize(desired)
+
+        // Turn toward it at a limited rate (radians per second).
+        let previous = heading
+        let maxTurn: Float = 1.2 + 4 * t.wanderSpeed
+        let cosA = min(max(simd_dot(heading, desired), -1), 1)
+        let angle = acos(cosA)
+        if angle > 0.0001 {
+            let step = min(angle, maxTurn * dt)
+            var axis = simd_cross(heading, desired)
+            if simd_length(axis) < 0.0001 { axis = SIMD3(0, 1, 0) }
+            heading = simd_normalize(simd_act(simd_quatf(angle: step, axis: simd_normalize(axis)), heading))
+        }
+
+        // Bank into the turn: the sheet's up leans toward the inside of the
+        // turn. Its resting up is tilted toward the viewer, as if watching
+        // from below, so the sheet reads as a broad shape that thins into a
+        // ribbon when it banks edge-on.
+        let turn = (heading - previous) / max(dt, 0.0001)
+        let restUp = simd_normalize(SIMD3<Float>(0, 0.8, 0.6))
+        var up = restUp + turn * 0.9
+        up -= heading * simd_dot(up, heading)
+        if simd_length(up) > 0.0001 {
+            up = simd_normalize(up)
+            sheetUp = simd_normalize(sheetUp + (up - sheetUp) * min(dt * 3, 1))
+        }
+        if simd_length(turn) > 0.05 {
+            waveDir = simd_normalize(waveDir + (simd_normalize(turn) - waveDir) * min(dt * 4, 1))
+        }
+
+        if headingHistory.count < Self.historyLength {
+            headingHistory.append(heading)
+            historyTimes.append(time)
+            historyHead = headingHistory.count - 1
+        } else {
+            historyHead = (historyHead + 1) % Self.historyLength
+            headingHistory[historyHead] = heading
+            historyTimes[historyHead] = time
+        }
+
+        var bodyUp = sheetUp - heading * simd_dot(sheetUp, heading)
+        bodyUp = simd_length(bodyUp) > 0.0001 ? simd_normalize(bodyUp) : SIMD3(0, 1, 0)
+        let across = simd_normalize(simd_cross(bodyUp, heading))
+        let halfWidth = max(t.roamRadius * t.bodySize, 0.05)
+        return Body(
+            forward: heading, across: across, up: bodyUp,
+            halfLength: halfWidth * 0.6,
+            halfWidth: halfWidth,
+            halfThickness: halfWidth * max(1 - 0.85 * t.flatness, 0.08),
+            speed: (t.minSpeed + t.maxSpeed) * 0.5,
+            morph: t.shapeMorph,
+            phase: Float(time.truncatingRemainder(dividingBy: 10_000)) * (0.35 + 2 * t.wanderSpeed),
+            waveNumber: 2.2 * Float.pi / halfWidth,
+            wavePhase: Float(time.truncatingRemainder(dividingBy: 10_000)) * 4.5)
+    }
+
+    /// The shared heading as it was `secondsAgo` (newest if no history).
+    private func pastHeading(secondsAgo: Double) -> SIMD3<Float> {
+        guard !headingHistory.isEmpty, secondsAgo > 0 else { return heading }
+        let count = headingHistory.count
+        let target = time - secondsAgo
+        var idx = historyHead
+        for _ in 0..<count {
+            if historyTimes[idx] <= target { return headingHistory[idx] }
+            idx = (idx - 1 + count) % count
+        }
+        return headingHistory[(historyHead + 1) % count]
     }
 }
 

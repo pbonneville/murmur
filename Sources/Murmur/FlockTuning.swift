@@ -27,6 +27,21 @@ struct FlockTuning: Codable, Equatable {
     /// the big sweeping motions of a murmuration.
     var wanderPull: Float = 0.5
     var wanderSpeed: Float = 0.11
+    /// Starling look: the flock is one body shaped like a flattened,
+    /// wide ellipsoid that travels along a shared heading and banks into its
+    /// turns. `bodySize` is its half-width as a fraction of `roamRadius`.
+    var bodySize: Float = 0.75
+    /// How thin the body is, like a sheet (0 = round, 1 = very flat).
+    /// Banking tilts the sheet, so it thins into ribbons and opens out again.
+    var flatness: Float = 0.9
+    /// How firmly birds keep to the body's outline (sharp edges).
+    var edgeTightness: Float = 3.0
+    /// Seconds a turn takes to sweep across the flock. 0 = all turn at once.
+    var turnWave: Float = 0.6
+    /// How much the outline morphs into lobes and folds over time.
+    var shapeMorph: Float = 0.8
+    /// Bands of density rolling through the flock.
+    var densityWaves: Float = 1.0
 
     // MARK: Gathering into the orb (when Claude talks)
     var orbRadius: Float = 0.38
