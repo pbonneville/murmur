@@ -61,7 +61,7 @@ struct FlockTuning: Codable, Equatable {
     var timeScale: Float = 0.7267031
 
     // MARK: Gathering into the orb (when Claude talks)
-    var orbRadius: Float = 0.22535855
+    var orbRadius: Float = 0.3368014
     /// Loudness (0...1) where gathering starts and where it is complete.
     var gatherStart: Float = 0.05
     var gatherFull: Float = 0.3
@@ -99,7 +99,7 @@ struct FlockTuning: Codable, Equatable {
     var rippleDetail: Float = 2.5
 
     // MARK: Look
-    var particleSize: Float = 1.9840338
+    var particleSize: Float = 2.3660579
     /// Extra particle size at full loudness (1 = double).
     var loudSizeBoost: Float = 0.3
     var quietBrightness: Float = 0.7
