@@ -96,6 +96,13 @@ struct FlockTuning: Codable, Equatable {
     /// How strongly the voice changes the orb's shape: swelling with
     /// loudness, surging out on louder syllables, bigger waves. 0 = off.
     var voiceShape: Float = 1.2
+    /// How far the orb jumps out with each syllable, by its loudness.
+    var voiceBounce: Float = 0.6
+    /// The bounce's curve: 1 follows loudness evenly, higher saves the big
+    /// jumps for the loudest syllables, lower lets quiet ones jump too.
+    var voiceCurve: Float = 1.3
+    /// How fast the bounce falls back after each syllable (seconds).
+    var voiceFall: Float = 0.07
     /// Waves rippling across the orb's surface, scaled by loudness.
     var ripple: Float = 0.22
     var rippleSpeed: Float = 3.0

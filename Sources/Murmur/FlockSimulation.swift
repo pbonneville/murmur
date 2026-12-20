@@ -43,6 +43,12 @@ final class FlockSimulation {
     /// to the birds' flight, so the flock's speed limits can't soak it up.
     private var hop: Float = 0
     private var hopVelocity: Float = 0
+    /// The voice bounce: Claude's syllables, falling at Bounce fall, and the
+    /// springy jump they give the orb. Drawn, like the listening bounce: the
+    /// birds' own springs are too heavily damped to keep up with speech.
+    private var beatEnvelope: Float = 0
+    private var punch: Float = 0
+    private var punchVelocity: Float = 0
     private var lastTime: Double?
     /// Simulation time: runs at Speed × real time, drives all the motion.
     private var time: Double = 0
@@ -80,7 +86,7 @@ final class FlockSimulation {
     private var sorted: [Int32] = []
 
     func step(now: Double, level: Float, tuning t: FlockTuning, shape: [SIMD2<Float>]? = nil,
-              listen: Float = 0) -> Snapshot {
+              listen: Float = 0, beat: Float = 0) -> Snapshot {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
         setShape(shape)
         let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 30.0))
@@ -131,6 +137,8 @@ final class FlockSimulation {
             let up = SIMD3<Float>(0, 0.05 * lift, 0)
             snap.positions = positions.map { p in p + (p - center) * (0.16 * lift) + up }
         }
+        // Claude talking: the orb jumps out with each syllable.
+        bounceOrb(&snap.positions, beat: beat, dt: dt, t: t)
         // Shimmer: light on the crests of the density waves, fading out as
         // the flock gathers into the orb.
         if t.shimmer > 0.001, let w = lastWave {
@@ -141,6 +149,32 @@ final class FlockSimulation {
             }
         }
         return snap
+    }
+
+    /// Scales what's drawn around the orb's center by the voice's beat.
+    private func bounceOrb(_ points: inout [SIMD3<Float>], beat: Float, dt: Float, t: FlockTuning) {
+        beatEnvelope = max(beat, beatEnvelope * exp(-dt / max(t.voiceFall, 0.01)))
+        let drive = pow(max(beatEnvelope, 0), max(t.voiceCurve, 0.1))
+        // Quick and slightly springy. Small steps keep it stable at any
+        // frame rate.
+        let omega: Float = 2 * .pi * 7, zeta: Float = 0.5
+        let steps = 4, h = dt / Float(steps)
+        for _ in 0..<steps {
+            punchVelocity += (omega * omega * (drive - punch) - 2 * zeta * omega * punchVelocity) * h
+            punch += punchVelocity * h
+        }
+        let amount = t.voiceBounce * punch * gather
+        guard abs(amount) > 0.0005, !points.isEmpty else { return }
+        var size: Float = 0
+        for p in points { size += simd_length(p) }
+        size /= Float(points.count)
+        guard size > 0.0001 else { return }
+        // Ease toward Orb max size, like the swell, and never past it.
+        let room = max(t.orbMaxRadius - size, 0)
+        let wanted = size * amount
+        let grow = wanted > 0 ? (room > 0.0001 ? room * tanh(wanted / room) : 0) : max(wanted, -0.15 * size)
+        let scale = 1 + grow / size
+        for i in points.indices { points[i] *= scale }
     }
 
     // MARK: Setup
