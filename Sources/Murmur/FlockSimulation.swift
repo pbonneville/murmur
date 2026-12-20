@@ -176,9 +176,14 @@ final class FlockSimulation {
                     flock += (sumP * inv - p) * t.cohesionWeight
                 }
                 flock += wanderPush
+                // The wall: birds start turning back at 90% of the roam radius,
+                // harder the closer they get, so Roam radius is the real edge
+                // (a hard limit below catches any that still reach it).
                 let r = simd_length(p)
-                if r > t.roamRadius {
-                    flock -= p / r * (r - t.roamRadius) * t.boundaryWeight * 4
+                let inner = t.roamRadius * 0.9
+                if r > inner {
+                    let depth = (r - inner) / (t.roamRadius - inner)
+                    flock -= p / r * depth * depth * t.boundaryWeight * 6
                 }
                 acc += flock * flockAmount
             }
@@ -213,8 +218,23 @@ final class FlockSimulation {
             }
             velocities[i] = nv
         }
+        let limit = t.roamRadius
+        let enforceLimit = gather < 0.5 && limit > 0
         for i in 0..<n {
-            positions[i] += velocities[i] * dt
+            var p = positions[i] + velocities[i] * dt
+            if enforceLimit {
+                let r = simd_length(p)
+                if r > limit {
+                    // Keep the flock inside its roam area: stop at the edge and
+                    // drop the outward part of the velocity, so the bird slides
+                    // along and turns back instead of leaving.
+                    let out = p / r
+                    p = out * limit
+                    let vo = simd_dot(velocities[i], out)
+                    if vo > 0 { velocities[i] -= out * vo }
+                }
+            }
+            positions[i] = p
         }
     }
 
