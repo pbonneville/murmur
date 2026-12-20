@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let frameName = "MurmurWindow"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let window = NSWindow(
+        let window = MurmurWindow(
             contentRect: NSRect(x: 0, y: 0, width: 560, height: 560),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
@@ -39,10 +39,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for name in [NSWindow.didResizeNotification, NSWindow.didMoveNotification] {
             NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { _ in
                 MainActor.assumeIsolated {
+                    // The borderless murmur-only frame isn't the normal window's.
+                    guard !window.isMurmurOnly else { return }
                     window.saveFrame(usingName: Self.frameName)
                     UserDefaults.standard.synchronize()
                 }
             }
+        }
+
+        flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
+        // Esc leaves murmur-only mode.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.keyCode == 53, let settings = self?.flockSettings, settings.murmurOnly {
+                settings.murmurOnly = false
+                return nil
+            }
+            return event
         }
 
         NSApp.activate()
@@ -67,6 +79,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+}
+
+/// The main window. In murmur-only mode it turns borderless and see-through
+/// and floats above other windows, showing just the flock; it can still be
+/// dragged around by the flock and resized from its edges.
+@MainActor
+final class MurmurWindow: NSWindow {
+    private(set) var isMurmurOnly = false
+    private static let normalStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+
+    // A borderless window can't take key focus by default; it needs to, so
+    // Esc reaches it.
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+
+    func setMurmurOnly(_ on: Bool) {
+        guard on != isMurmurOnly else { return }
+        // Keep the flock where it is on screen: the content area stays put
+        // and the title bar comes or goes around it.
+        let content = contentRect(forFrameRect: frame)
+        isMurmurOnly = on
+        if on {
+            styleMask = [.borderless, .resizable]
+            isOpaque = false
+            backgroundColor = .clear
+            hasShadow = false
+            level = .floating
+            isMovableByWindowBackground = true
+            collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
+        } else {
+            styleMask = Self.normalStyle
+            isOpaque = true
+            backgroundColor = .windowBackgroundColor
+            hasShadow = true
+            level = .normal
+            isMovableByWindowBackground = false
+            collectionBehavior.remove([.canJoinAllSpaces, .fullScreenAuxiliary])
+            title = "Murmur"
+        }
+        setFrame(frameRect(forContentRect: content), display: true)
+        makeKeyAndOrderFront(nil)
     }
 }
 

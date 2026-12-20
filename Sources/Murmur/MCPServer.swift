@@ -260,6 +260,8 @@ final class MurmurMCP {
                     if let on = value as? Bool { settings.showSizeGuides = on; changed.append(key) } else { bad.append(key) }
                 case "tuningPanel":
                     if let on = value as? Bool { settings.showTuningPanel = on; changed.append(key) } else { bad.append(key) }
+                case "murmurOnly":
+                    if let on = value as? Bool { settings.murmurOnly = on; changed.append(key) } else { bad.append(key) }
                 case "window":
                     if let w = window(), let f = value as? [String: Any] {
                         var frame = w.frame
@@ -341,6 +343,7 @@ final class MurmurMCP {
             "sourceChoices": SourceSelection.allCases.map(\.rawValue),
             "sizeGuides": settings.showSizeGuides,
             "tuningPanel": settings.showTuningPanel,
+            "murmurOnly": settings.murmurOnly,
             "window": window().map { w -> [String: Int] in
                 let f = w.frame
                 return ["x": Int(f.minX), "y": Int(f.minY), "width": Int(f.width), "height": Int(f.height)]
@@ -398,18 +401,19 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, the capture status, and the current voice level (0-100).",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, and the current voice level (0-100).",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
                     "source": ["type": "string", "enum": ["duet", "desktop", "both"]],
                     "sizeGuides": ["type": "boolean"],
                     "tuningPanel": ["type": "boolean"],
+                    "murmurOnly": ["type": "boolean"],
                     "window": [
                         "type": "object",
                         "properties": ["x": ["type": "number"], "y": ["type": "number"],

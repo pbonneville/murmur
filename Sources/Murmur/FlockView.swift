@@ -17,7 +17,7 @@ struct FlockView: View {
             // Canvas as a value, so SwiftUI sees new input and redraws.
             let now = CACurrentMediaTime()
             let tuning = settings.tuning
-            let guides = settings.showSizeGuides
+            let guides = settings.guidesVisible
             let snapshot = simulation.step(now: now, level: meter.level(at: now), tuning: tuning)
             Canvas { context, size in
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
@@ -26,7 +26,7 @@ struct FlockView: View {
         }
         .overlay {
             // With the guides on, drag a ring (or its handle) to resize it.
-            if settings.showSizeGuides {
+            if settings.guidesVisible {
                 GeometryReader { geo in
                     Color.clear
                         .contentShape(Rectangle())

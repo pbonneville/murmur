@@ -235,6 +235,17 @@ final class FlockSettings {
         didSet { UserDefaults.standard.set(showSizeGuides, forKey: "showSizeGuides") }
     }
 
+    /// Murmur-only mode: just the flock, on a see-through, borderless window
+    /// floating above other windows. Not saved: Murmur always opens normally.
+    var murmurOnly: Bool = false {
+        didSet { if murmurOnly != oldValue { onMurmurOnlyChange?(murmurOnly) } }
+    }
+    /// The app delegate restyles the window when murmur-only mode changes.
+    @ObservationIgnored var onMurmurOnlyChange: ((Bool) -> Void)?
+
+    /// Size guides only ever show in the normal window.
+    var guidesVisible: Bool { showSizeGuides && !murmurOnly }
+
     func reset() {
         tuning = FlockTuning()
     }

@@ -7,6 +7,21 @@ struct MeterView: View {
     let flockSettings: FlockSettings
 
     var body: some View {
+        if flockSettings.murmurOnly {
+            // Murmur-only: just the flock, on a clear background.
+            FlockView(meter: controller.meter, settings: flockSettings)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .contextMenu {
+                    Button("Leave Murmur-Only (Esc)") { flockSettings.murmurOnly = false }
+                }
+                .environment(\.colorScheme, .dark)
+        } else {
+            normal
+        }
+    }
+
+    private var normal: some View {
         HStack(spacing: 0) {
             content
             if flockSettings.showTuningPanel {
@@ -38,6 +53,13 @@ struct MeterView: View {
                     LevelReadout(meter: controller.meter)
                     PresetMenu(settings: flockSettings)
                         .menuStyle(.borderlessButton)
+                    Button {
+                        flockSettings.murmurOnly = true
+                    } label: {
+                        Image(systemName: "bird")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Murmur-only: just the flock, floating over other windows. Press Esc to come back.")
                     Button {
                         flockSettings.showSizeGuides.toggle()
                     } label: {
