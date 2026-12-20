@@ -200,7 +200,10 @@ final class MurmurWindow: NSWindow {
     /// what's behind it, and SwiftUI draws a dark tint on top.
     func applyNormalBackground() {
         isOpaque = !frosted
-        backgroundColor = frosted ? .clear : .windowBackgroundColor
+        // Not fully clear: with no background at all, macOS blurs the whole
+        // square behind the rounded window after murmur-only mode or a blur
+        // change, and it shows as a square border around the corners.
+        backgroundColor = frosted ? NSColor.black.withAlphaComponent(0.01) : .windowBackgroundColor
         applyBlur()
     }
 
