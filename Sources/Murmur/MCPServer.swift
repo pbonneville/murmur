@@ -394,7 +394,6 @@ final class MurmurMCP {
             "micInputs": ["Default input"] + MicListener.inputs().map(\.name),
             "micStatus": MicListener.shared.status.rawValue
                 + (MicListener.shared.detail.isEmpty ? "" : ": " + MicListener.shared.detail),
-            "micLevel": Int((MicListener.shared.meter.level(at: CACurrentMediaTime()) * 100).rounded()),
             "shape": settings.shapeName ?? "",
             "window": window().map { w -> [String: Int] in
                 let f = w.frame
@@ -463,7 +462,7 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from), micStatus and micLevel (0-100).",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [

@@ -103,17 +103,8 @@ final class MicListener {
             detail = "No microphone input is available."
             return
         }
-        let meter = self.meter
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            guard let data = buffer.floatChannelData else { return }
-            let frames = Int(buffer.frameLength)
-            guard frames > 0 else { return }
-            var sum: Float = 0
-            let samples = data[0]
-            for i in 0..<frames { sum += samples[i] * samples[i] }
-            meter.ingest(rms: (sum / Float(frames)).squareRoot(),
-                         duration: Double(frames) / format.sampleRate)
-        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format,
+                         block: Self.makeTap(meter: meter, sampleRate: format.sampleRate))
         do {
             try engine.start()
             self.engine = engine
@@ -123,6 +114,21 @@ final class MicListener {
             input.removeTap(onBus: 0)
             status = .unavailable
             detail = "Couldn't start the microphone: \(error.localizedDescription)"
+        }
+    }
+
+    /// The audio callback, made outside the main actor: it runs on an audio
+    /// thread, and a closure written inside this class would assert it's on
+    /// the main thread and crash.
+    nonisolated private static func makeTap(meter: LevelMeter, sampleRate: Double) -> AVAudioNodeTapBlock {
+        { buffer, _ in
+            guard let data = buffer.floatChannelData else { return }
+            let frames = Int(buffer.frameLength)
+            guard frames > 0 else { return }
+            var sum: Float = 0
+            let samples = data[0]
+            for i in 0..<frames { sum += samples[i] * samples[i] }
+            meter.ingest(rms: (sum / Float(frames)).squareRoot(), duration: Double(frames) / sampleRate)
         }
     }
 
