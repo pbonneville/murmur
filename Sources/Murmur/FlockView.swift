@@ -137,10 +137,11 @@ struct FlockView: View {
                     let k = Double(lift) / Double(max(levels - 1, 1)) * Double(t.shimmer)
                     let base = shades[shade]
                     let lit = k > 0 ? (base.blended(withFraction: min(0.4 * k, 1), of: .white) ?? base) : base
-                    // Farther dots fade by Depth fade along a curve, so the
-                    // fade ramps up with distance (0 flat; higher, the back
-                    // of the flock nearly vanishes).
-                    let depth = 0.04 + 0.96 * pow(near, 2 * Double(t.depthFade))
+                    // Depth fade: the very back of the flock is darkest, and
+                    // dots brighten quickly as they come forward (a curve,
+                    // not a straight line). 0 is flat, 1 the back nearly gone.
+                    let back = pow(1 - near, 3)
+                    let depth = 1 - 0.96 * Double(t.depthFade) * back
                     let alpha = min(brightness * depth * (1 + 0.6 * k), 1)
                     context.fill(paths[(band * shadeCount + shade) * levels + lift],
                                  with: .color(Color(nsColor: lit).opacity(alpha)))
