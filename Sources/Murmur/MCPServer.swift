@@ -236,6 +236,12 @@ final class MurmurMCP {
             }
             return (json(report), bad.count == raw.count)
 
+        case "show_size_guides":
+            guard let visible = args["visible"] as? Bool else { return ("Pass \"visible\": true or false.", true) }
+            settings.showSizeGuides = visible
+            return (visible ? "Size guides on. Orb: \(ScreenSize.describe(radius: settings.tuning.orbRadius)). Flock: \(ScreenSize.describe(radius: settings.tuning.roamRadius))."
+                            : "Size guides off.", false)
+
         case "reset_settings":
             settings.reset()
             return ("All settings are back to the defaults.", false)
@@ -288,7 +294,10 @@ final class MurmurMCP {
             if items.isEmpty { return nil }
             return ["group": group.title, "about": group.explanation, "settings": items]
         }
-        return ["currentPreset": settings.currentPresetName ?? "Custom", "groups": groups]
+        return ["currentPreset": settings.currentPresetName ?? "Custom", "groups": groups,
+                "onScreen": ["orbDiameter": ScreenSize.describe(radius: settings.tuning.orbRadius),
+                             "flockMaxDiameter": ScreenSize.describe(radius: settings.tuning.roamRadius),
+                             "sizeGuidesVisible": settings.showSizeGuides]]
     }
 
     private static let instructions = """
@@ -316,6 +325,11 @@ final class MurmurMCP {
                                           "additionalProperties": ["type": "number"]]],
                 "required": ["values"],
             ],
+        ],
+        [
+            "name": "show_size_guides",
+            "description": "Show or hide dashed outlines of the orb's size and the flock's maximum (roam) area, each labeled with its on-screen diameter in points and as a percent of the screen height.",
+            "inputSchema": ["type": "object", "properties": ["visible": ["type": "boolean"]], "required": ["visible"]],
         ],
         [
             "name": "reset_settings",

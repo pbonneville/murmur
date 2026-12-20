@@ -200,6 +200,12 @@ final class FlockSettings {
         UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
 
+    /// Show outlines of the orb's and the flock's maximum size on screen.
+    /// A view option, not part of the tuning or presets.
+    var showSizeGuides: Bool = UserDefaults.standard.bool(forKey: "showSizeGuides") {
+        didSet { UserDefaults.standard.set(showSizeGuides, forKey: "showSizeGuides") }
+    }
+
     func reset() {
         tuning = FlockTuning()
     }

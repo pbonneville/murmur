@@ -15,9 +15,11 @@ struct FlockView: View {
             // Canvas as a value, so SwiftUI sees new input and redraws.
             let now = CACurrentMediaTime()
             let tuning = settings.tuning
+            let guides = settings.showSizeGuides
             let snapshot = simulation.step(now: now, level: meter.level(at: now), tuning: tuning)
             Canvas { context, size in
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
+                if guides { Self.drawSizeGuides(tuning: tuning, in: &context, size: size) }
             }
         }
     }
@@ -28,8 +30,7 @@ struct FlockView: View {
         // orb look the same in any window and in a full-screen overlay.
         // World radius 1 maps to 15.5% of the screen's height at depth 0
         // (this matched the old window-based size on Paul's display).
-        let screenHeight = NSScreen.main?.frame.height ?? 1000
-        let scale = screenHeight * 0.155
+        let scale = ScreenSize.pointsPerUnit
         let cameraZ: Float = 3.2
         let color = Color(red: Double(t.colorRed), green: Double(t.colorGreen), blue: Double(t.colorBlue))
         let level = CGFloat(s.level)
@@ -70,4 +71,51 @@ struct FlockView: View {
             context.fill(paths[band], with: .color(color.opacity(brightness * (0.35 + 0.65 * near))))
         }
     }
+}
+
+/// Converts simulation sizes to on-screen sizes. One world unit is 15.5% of
+/// the screen's height at depth 0 (sizes are relative to the screen, not the
+/// window, so they match a full-screen overlay).
+enum ScreenSize {
+    static let cameraZ: CGFloat = 3.2
+    @MainActor static var screenHeight: CGFloat { NSScreen.main?.frame.height ?? 1000 }
+    @MainActor static var pointsPerUnit: CGFloat { screenHeight * 0.155 }
+
+    /// On-screen diameter, in points, of a sphere of this world radius around
+    /// the center, as seen through the perspective camera (its silhouette).
+    @MainActor static func diameter(radius: Float) -> CGFloat {
+        let r = min(CGFloat(radius), cameraZ * 0.95)
+        return 2 * pointsPerUnit * r * cameraZ / (cameraZ * cameraZ - r * r).squareRoot()
+    }
+
+    @MainActor static func describe(radius: Float) -> String {
+        let d = diameter(radius: radius)
+        return "\(Int(d.rounded())) pt · \(Int((d / screenHeight * 100).rounded()))% of screen height"
+    }
+}
+
+extension FlockView {
+    /// Dashed outlines of the orb's size and the flock's roam area, labeled
+    /// with their diameters on screen.
+    @MainActor
+    static func drawSizeGuides(tuning t: FlockTuning, in context: inout GraphicsContext, size: CGSize) {
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        let guides: [(String, Float, Color)] = [
+            ("Flock (roam area)", t.roamRadius, .white.opacity(0.45)),
+            ("Orb", t.orbRadius, Color(red: t.colorRed.cg, green: t.colorGreen.cg, blue: t.colorBlue.cg).opacity(0.9)),
+        ]
+        for (name, radius, color) in guides {
+            let r = ScreenSize.diameter(radius: radius) / 2
+            let circle = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+            context.stroke(circle, with: .color(color), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+            let label = Text("\(name): \(ScreenSize.describe(radius: radius))")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(color)
+            context.draw(label, at: CGPoint(x: center.x, y: center.y - r - 8), anchor: .bottom)
+        }
+    }
+}
+
+private extension Float {
+    var cg: Double { Double(self) }
 }
