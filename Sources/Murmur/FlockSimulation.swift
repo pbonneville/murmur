@@ -1,0 +1,247 @@
+import Foundation
+import simd
+
+/// Boids-style flock in 3D with a per-particle "home" spring.
+///
+/// Every frame each particle blends two behaviors by `gather` (0...1):
+/// - flocking (separation, alignment, cohesion, a soft wall, and a slowly
+///   wandering target), which makes the murmuration when it's quiet
+/// - a spring toward its home on the orb, plus swirl, when Claude talks
+///
+/// Particle `i` keeps its home index, so step 5 can swap the sphere homes for
+/// points sampled from a 3D model and the flock flows into that shape.
+final class FlockSimulation {
+    struct Snapshot {
+        var positions: [SIMD3<Float>]
+        var gather: Float
+        var level: Float
+    }
+
+    private var positions: [SIMD3<Float>] = []
+    private var velocities: [SIMD3<Float>] = []
+    /// Unit-sphere homes (the orb). Scaled by `orbRadius` at use.
+    private var homes: [SIMD3<Float>] = []
+    private var gather: Float = 0
+    private var lastTime: Double?
+    private var time: Double = 0
+
+    // Uniform grid for neighbor lookup, reused every frame.
+    private var cellOf: [Int32] = []
+    private var cellStart: [Int32] = []
+    private var cellCount: [Int32] = []
+    private var sorted: [Int32] = []
+
+    func step(now: Double, level: Float, tuning t: FlockTuning) -> Snapshot {
+        if positions.count != t.count { reset(count: t.count, tuning: t) }
+        let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 30.0))
+        lastTime = now
+        time += Double(dt)
+
+        // Smooth the gather amount separately from loudness so the flock
+        // commits to "orb" or "murmuration" instead of flickering.
+        let target = smoothstep(t.gatherStart, t.gatherFull, level)
+        let tau = max(target > gather ? t.gatherAttack : t.gatherRelease, 0.01)
+        gather += (target - gather) * (1 - exp(-dt / tau))
+
+        if dt > 0 { integrate(dt: dt, level: level, t: t) }
+        return Snapshot(positions: positions, gather: gather, level: level)
+    }
+
+    // MARK: Setup
+
+    private func reset(count: Int, tuning t: FlockTuning) {
+        let n = max(count, 1)
+        homes = Self.fibonacciSphere(count: n)
+        positions = (0..<n).map { _ in
+            SIMD3(Float.random(in: -1...1), Float.random(in: -1...1), Float.random(in: -1...1)) * t.roamRadius * 0.6
+        }
+        velocities = (0..<n).map { _ in
+            simd_normalize(SIMD3(Float.random(in: -1...1), Float.random(in: -1...1), Float.random(in: -1...1)) + 0.001) * t.minSpeed
+        }
+        // Shuffle homes so neighbors in the flock don't map to neighbors on
+        // the orb; gathering then looks like birds converging from everywhere.
+        homes.shuffle()
+        cellOf = Array(repeating: 0, count: n)
+        sorted = Array(repeating: 0, count: n)
+    }
+
+    /// Evenly spread points on a unit sphere.
+    static func fibonacciSphere(count n: Int) -> [SIMD3<Float>] {
+        let golden = Float.pi * (3 - sqrt(5))
+        return (0..<n).map { i in
+            let y = 1 - 2 * (Float(i) + 0.5) / Float(n)
+            let r = sqrt(max(1 - y * y, 0))
+            let a = golden * Float(i)
+            return SIMD3(cos(a) * r, y, sin(a) * r)
+        }
+    }
+
+    // MARK: Simulation
+
+    private func integrate(dt: Float, level: Float, t: FlockTuning) {
+        let n = positions.count
+        buildGrid(t: t)
+
+        let g = gather
+        let flockAmount = 1 - g
+        let w = Float(2 * Double.pi * Double(t.wanderSpeed) * time)
+        let wanderTarget = SIMD3<Float>(
+            sin(w * 0.7),
+            sin(w * 1.1 + 1.0) * 0.6,
+            sin(w * 0.9 + 2.0)
+        ) * t.roamRadius * 0.45
+
+        // Steer the flock as a whole: every bird gets the same push from the
+        // flock's center toward the wander target. A per-bird pull toward one
+        // point would squeeze the flock into a ball.
+        var flockCenter = SIMD3<Float>(repeating: 0)
+        for p in positions { flockCenter += p }
+        flockCenter /= Float(max(n, 1))
+        let wanderPush = (wanderTarget - flockCenter) * t.wanderPull
+
+        let spin = Float(time) * t.orbSpin
+        let cosS = cos(spin), sinS = sin(spin)
+
+        let minSpeed = t.minSpeed * flockAmount
+        let maxSpeed = t.maxSpeed * flockAmount + t.maxSpeed * 3 * g
+
+        let neighborR2 = t.neighborRadius * t.neighborRadius
+        let sepR = max(t.separationRadius, 0.0001)
+
+        for i in 0..<n {
+            let p = positions[i]
+            let v = velocities[i]
+            var acc = SIMD3<Float>(repeating: 0)
+
+            // Flocking (fades out as the flock gathers).
+            if flockAmount > 0.001 {
+                var sep = SIMD3<Float>(repeating: 0)
+                var sumV = SIMD3<Float>(repeating: 0)
+                var sumP = SIMD3<Float>(repeating: 0)
+                var found = 0
+                forEachNeighbor(of: i, limit: t.maxNeighbors, radius2: neighborR2) { j, d2 in
+                    let q = positions[j]
+                    let d = sqrt(d2)
+                    if d < sepR, d > 0 {
+                        sep += (p - q) / d * (1 - d / sepR)
+                    }
+                    sumV += velocities[j]
+                    sumP += q
+                    found += 1
+                }
+                var flock = sep * t.separationWeight
+                if found > 0 {
+                    let inv = 1 / Float(found)
+                    flock += (sumV * inv - v) * t.alignmentWeight
+                    flock += (sumP * inv - p) * t.cohesionWeight
+                }
+                flock += wanderPush
+                let r = simd_length(p)
+                if r > t.roamRadius {
+                    flock -= p / r * (r - t.roamRadius) * t.boundaryWeight * 4
+                }
+                acc += flock * flockAmount
+            }
+
+            // Gathering into the orb (fades in while Claude talks).
+            if g > 0.001 {
+                let h0 = homes[i] * t.orbRadius
+                let home = SIMD3(h0.x * cosS - h0.z * sinS, h0.y, h0.x * sinS + h0.z * cosS)
+                var pull = (home - p) * t.springStrength - v * t.springDamping
+                let tangent = SIMD3<Float>(-p.z, 0, p.x)
+                pull += tangent * t.swirl * (0.4 + level)
+                acc += pull * g
+            }
+
+            var nv = v + acc * dt
+            let speed = simd_length(nv)
+            if speed > maxSpeed {
+                nv *= maxSpeed / speed
+            } else if speed < minSpeed {
+                nv = speed > 0.0001 ? nv * (minSpeed / speed) : SIMD3(minSpeed, 0, 0)
+            }
+            velocities[i] = nv
+        }
+        for i in 0..<n {
+            positions[i] += velocities[i] * dt
+        }
+    }
+
+    // MARK: Neighbor grid
+
+    private var gridDim = 0
+    private var gridHalf: Float = 0
+    private var gridCell: Float = 0
+
+    private func buildGrid(t: FlockTuning) {
+        let n = positions.count
+        gridCell = max(t.neighborRadius, 0.02)
+        gridHalf = t.roamRadius * 1.6
+        gridDim = min(max(Int((2 * gridHalf / gridCell).rounded(.up)), 1), 48)
+        gridCell = 2 * gridHalf / Float(gridDim)
+        let cells = gridDim * gridDim * gridDim
+        if cellCount.count != cells {
+            cellCount = Array(repeating: 0, count: cells)
+            cellStart = Array(repeating: 0, count: cells)
+        } else {
+            for c in 0..<cells { cellCount[c] = 0 }
+        }
+        for i in 0..<n {
+            let c = cellIndex(positions[i])
+            cellOf[i] = Int32(c)
+            cellCount[c] += 1
+        }
+        var running: Int32 = 0
+        for c in 0..<cells {
+            cellStart[c] = running
+            running += cellCount[c]
+        }
+        var fill = cellStart
+        for i in 0..<n {
+            let c = Int(cellOf[i])
+            sorted[Int(fill[c])] = Int32(i)
+            fill[c] += 1
+        }
+    }
+
+    private func cellCoord(_ x: Float) -> Int {
+        min(max(Int((x + gridHalf) / gridCell), 0), gridDim - 1)
+    }
+
+    private func cellIndex(_ p: SIMD3<Float>) -> Int {
+        (cellCoord(p.z) * gridDim + cellCoord(p.y)) * gridDim + cellCoord(p.x)
+    }
+
+    private func forEachNeighbor(of i: Int, limit: Int, radius2: Float, _ body: (Int, Float) -> Void) {
+        let p = positions[i]
+        let cx = cellCoord(p.x), cy = cellCoord(p.y), cz = cellCoord(p.z)
+        var found = 0
+        for z in max(cz - 1, 0)...min(cz + 1, gridDim - 1) {
+            for y in max(cy - 1, 0)...min(cy + 1, gridDim - 1) {
+                for x in max(cx - 1, 0)...min(cx + 1, gridDim - 1) {
+                    let c = (z * gridDim + y) * gridDim + x
+                    let start = Int(cellStart[c])
+                    let end = start + Int(cellCount[c])
+                    var k = start
+                    while k < end {
+                        let j = Int(sorted[k])
+                        k += 1
+                        if j == i { continue }
+                        let d2 = simd_length_squared(positions[j] - p)
+                        if d2 < radius2 {
+                            body(j, d2)
+                            found += 1
+                            if found >= limit { return }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private func smoothstep(_ a: Float, _ b: Float, _ x: Float) -> Float {
+    guard b > a else { return x >= b ? 1 : 0 }
+    let t = min(max((x - a) / (b - a), 0), 1)
+    return t * t * (3 - 2 * t)
+}

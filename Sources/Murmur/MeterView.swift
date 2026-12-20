@@ -1,14 +1,27 @@
 import SwiftUI
 
-/// Main window content: the source picker, the visual (step 2: a glowing
-/// dot), and status / permission messages. Step 3 swaps `OrbDotView` for
-/// the particle flock; both read `controller.meter.level()` every frame.
+/// Main window content: the source picker, the visual (step 3: the particle
+/// flock), the tuning panel, and status / permission messages.
 struct MeterView: View {
     let controller: CaptureController
+    @State private var flockSettings = FlockSettings()
+    @State private var showTuning = false
 
     var body: some View {
+        HStack(spacing: 0) {
+            content
+            if showTuning {
+                Divider()
+                TuningPanel(settings: flockSettings)
+            }
+        }
+        .background(.black)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var content: some View {
         @Bindable var controller = controller
-        VStack(spacing: 16) {
+        return VStack(spacing: 16) {
             Picker("Listen to", selection: $controller.selection) {
                 ForEach(SourceSelection.allCases) { Text($0.label).tag($0) }
             }
@@ -17,12 +30,19 @@ struct MeterView: View {
 
             switch controller.status {
             case .capturing(let sources):
-                OrbDotView(meter: controller.meter)
+                FlockView(meter: controller.meter, settings: flockSettings)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack {
                     Text("Listening to \(sources.map(\.displayName).joined(separator: " + "))")
                     Spacer()
                     LevelReadout(meter: controller.meter)
+                    Button {
+                        withAnimation(.easeOut(duration: 0.2)) { showTuning.toggle() }
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Show or hide the tuning sliders")
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -58,8 +78,6 @@ struct MeterView: View {
         }
         .padding(20)
         .frame(minWidth: 360, minHeight: 360)
-        .background(.black)
-        .environment(\.colorScheme, .dark)
     }
 }
 
