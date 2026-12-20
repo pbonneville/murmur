@@ -162,11 +162,17 @@ struct PresetMenu: View {
     @State private var confirmingDelete: String?
 
     private var savedPresetName: String? {
-        settings.currentPresetName.flatMap { $0 == "Default" ? nil : $0 }
+        settings.activePreset.flatMap { $0 == "Default" ? nil : $0 }
+    }
+
+    /// Saves changes back to the loaded preset, or asks for a name if there's
+    /// no preset to update.
+    private func save() {
+        if let name = settings.presetToUpdate { settings.savePreset(named: name) } else { startSaving() }
     }
 
     private func startSaving() {
-        newName = savedPresetName ?? ""
+        newName = ""
         naming = true
     }
 
@@ -175,8 +181,9 @@ struct PresetMenu: View {
             menu
             if showButtons {
                 Spacer(minLength: 0)
-                Button("Save…", action: startSaving)
-                    .help("Save every slider as it is now as a named preset")
+                Button(settings.presetToUpdate == nil ? "Save…" : "Save", action: save)
+                    .help(settings.presetToUpdate.map { "Save your changes to \u{201C}\($0)\u{201D}" }
+                          ?? "Save every slider as it is now as a new preset")
                 Button {
                     confirmingDelete = savedPresetName
                 } label: {
@@ -186,7 +193,7 @@ struct PresetMenu: View {
                 .help("Delete the selected preset")
             }
         }
-        .alert("Save Preset", isPresented: $naming) {
+        .alert("Save as New Preset", isPresented: $naming) {
             TextField("Name", text: $newName)
             Button("Save") { settings.savePreset(named: newName) }
                 .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -217,7 +224,13 @@ struct PresetMenu: View {
                 }
             }
             Divider()
-            Button("Save Current Settings as Preset…", action: startSaving)
+            if let name = settings.presetToUpdate {
+                Button("Save Changes to \u{201C}\(name)\u{201D}", action: save)
+            }
+            if settings.presetEdited, let name = settings.activePreset {
+                Button("Revert to \u{201C}\(name)\u{201D}") { settings.revertToPreset() }
+            }
+            Button("Save as New Preset…", action: startSaving)
             if !settings.presets.isEmpty {
                 Menu("Delete Preset") {
                     ForEach(settings.presets) { preset in
@@ -226,10 +239,17 @@ struct PresetMenu: View {
                 }
             }
         } label: {
-            Label(settings.currentPresetName ?? "Custom", systemImage: "square.stack.3d.up")
+            // In the narrow panel a dot marks unsaved changes: "(edited)" at
+            // the end would be cut off.
+            Label(showButtons && settings.presetEdited ? "\u{2022} \(settings.activePreset ?? "")" : settings.presetLabel,
+                  systemImage: "square.stack.3d.up")
+                .lineLimit(1)
         }
-        .fixedSize()
-        .help("Switch between saved slider settings, or save the current ones")
+        // Beside the buttons, a long name is cut short instead of pushing
+        // them out of the window.
+        .fixedSize(horizontal: !showButtons, vertical: true)
+        .help(settings.presetEdited ? "\(settings.presetLabel). Save keeps the changes; the menu can also revert them."
+              : "Switch between saved slider settings, or save the current ones")
     }
 }
 

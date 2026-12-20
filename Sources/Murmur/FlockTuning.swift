@@ -156,16 +156,61 @@ final class FlockSettings {
         tuning = Self.load()
         migrate()
         loadPresets()
+        // The preset in use when Murmur last quit, if it still exists.
+        let saved = UserDefaults.standard.string(forKey: Self.activePresetKey)
+        activePreset = saved.flatMap { tuning(ofPreset: $0) == nil ? nil : $0 } ?? matchingPresetName
     }
 
-    /// Name of the preset the current tuning matches, or nil if it's been
-    /// changed since ("Custom").
+    /// The preset the sliders started from. Moving a slider doesn't clear
+    /// it, so changes can be saved back to it. Nil if none was ever picked.
+    private(set) var activePreset: String? {
+        didSet { UserDefaults.standard.set(activePreset, forKey: Self.activePresetKey) }
+    }
+    private static let activePresetKey = "activePreset"
+
+    /// Whether the sliders have moved since the active preset was loaded or saved.
+    var presetEdited: Bool {
+        guard let name = activePreset, let saved = tuning(ofPreset: name) else { return false }
+        return saved != tuning
+    }
+
+    /// What to call the current settings: "Name", "Name (edited)" or "Custom".
+    var presetLabel: String {
+        guard let name = activePreset else { return "Custom" }
+        return presetEdited ? "\(name) (edited)" : name
+    }
+
+    /// The saved preset that Save would update: the active one, if it has
+    /// changes. Default is built in, so it's never updated.
+    var presetToUpdate: String? {
+        presetEdited && activePreset != "Default" ? activePreset : nil
+    }
+
+    private func tuning(ofPreset name: String) -> FlockTuning? {
+        name == "Default" ? FlockTuning() : presets.first { $0.name == name }?.tuning
+    }
+
+    /// Drops the changes made since the active preset was loaded or saved.
+    func revertToPreset() {
+        if let name = activePreset, let saved = tuning(ofPreset: name) { tuning = saved }
+    }
+
+    /// Name of the preset the sliders match exactly, or nil if they've been
+    /// changed since.
     var currentPresetName: String? {
+        if let activePreset, !presetEdited { return activePreset }
+        return matchingPresetName
+    }
+
+    private var matchingPresetName: String? {
         if tuning == FlockTuning() { return "Default" }
         return presets.last { $0.tuning == tuning }?.name
     }
 
-    func apply(_ preset: Preset) { tuning = preset.tuning }
+    func apply(_ preset: Preset) {
+        tuning = preset.tuning
+        activePreset = preset.name
+    }
 
     /// Saves the current tuning under `name`, replacing a preset of that name.
     func savePreset(named name: String) {
@@ -177,11 +222,13 @@ final class FlockSettings {
             presets.append(Preset(name: name, tuning: tuning))
         }
         savePresets()
+        activePreset = name
     }
 
     func deletePreset(named name: String) {
         presets.removeAll { $0.name == name }
         savePresets()
+        if activePreset == name { activePreset = matchingPresetName }
     }
 
     private func loadPresets() {
@@ -334,6 +381,7 @@ final class FlockSettings {
 
     func reset() {
         tuning = FlockTuning()
+        activePreset = "Default"
     }
 
     /// All settings as a key → number dictionary (keys as in SettingsCatalog).

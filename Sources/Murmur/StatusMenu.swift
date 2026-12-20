@@ -63,15 +63,24 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(header("Presets"))
-        let current = settings.currentPresetName
+        // A dash marks the loaded preset once its sliders have changed.
+        let active = settings.activePreset
+        let mark: NSControl.StateValue = settings.presetEdited ? .mixed : .on
         let def = action("Default", #selector(applyDefault))
-        def.state = current == "Default" ? .on : .off
+        def.state = active == "Default" ? mark : .off
         menu.addItem(def)
         for preset in settings.presets where preset.name != "Default" {
             let it = action(preset.name, #selector(applyPreset(_:)))
             it.representedObject = preset.name
-            it.state = current == preset.name ? .on : .off
+            it.state = active == preset.name ? mark : .off
             menu.addItem(it)
+        }
+
+        if let name = settings.presetToUpdate {
+            menu.addItem(action("Save Changes to \u{201C}\(name)\u{201D}", #selector(updatePreset)))
+        }
+        if settings.presetEdited, let active {
+            menu.addItem(action("Revert to \u{201C}\(active)\u{201D}", #selector(revertPreset)))
         }
 
         menu.addItem(.separator())
@@ -114,6 +123,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleTuning() { settings.showTuningPanel.toggle() }
     @objc private func toggleGuides() { settings.showSizeGuides.toggle() }
     @objc private func applyDefault() { settings.reset() }
+    @objc private func updatePreset() {
+        if let name = settings.presetToUpdate { settings.savePreset(named: name) }
+    }
+    @objc private func revertPreset() { settings.revertToPreset() }
 
     @objc private func applyPreset(_ sender: NSMenuItem) {
         guard let name = sender.representedObject as? String,

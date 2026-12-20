@@ -106,9 +106,11 @@ final class MainMenu: NSObject {
 
     private func rebuildPresets() {
         presetsMenu.removeAllItems()
-        let current = settings.currentPresetName
+        // A dash marks the loaded preset once its sliders have changed.
+        let active = settings.activePreset
+        let mark: NSControl.StateValue = settings.presetEdited ? .mixed : .on
         let def = item("Default", key: "0", action: #selector(applyDefault))
-        def.state = current == "Default" ? .on : .off
+        def.state = active == "Default" ? mark : .off
         presetsMenu.addItem(def)
         if !settings.presets.isEmpty { presetsMenu.addItem(.separator()) }
         // Command-1 to 9 for the first nine presets, in the order they were saved.
@@ -117,11 +119,21 @@ final class MainMenu: NSObject {
             number += 1
             let it = item(preset.name, key: number <= 9 ? "\(number)" : "", action: #selector(applyPreset(_:)))
             it.representedObject = preset.name
-            it.state = current == preset.name ? .on : .off
+            it.state = active == preset.name ? mark : .off
             presetsMenu.addItem(it)
         }
         presetsMenu.addItem(.separator())
-        presetsMenu.addItem(item("Save Current Settings as Preset…", key: "s", action: #selector(savePreset)))
+        // Command-S updates the loaded preset, or names a new one if there's
+        // nothing to update.
+        if let name = settings.presetToUpdate {
+            presetsMenu.addItem(item("Save Changes to \u{201C}\(name)\u{201D}", key: "s", action: #selector(updatePreset)))
+            presetsMenu.addItem(item("Save as New Preset…", key: "s", mods: [.command, .shift], action: #selector(savePreset)))
+        } else {
+            presetsMenu.addItem(item("Save as New Preset…", key: "s", action: #selector(savePreset)))
+        }
+        if settings.presetEdited, let active {
+            presetsMenu.addItem(item("Revert to \u{201C}\(active)\u{201D}", key: "", action: #selector(revertPreset)))
+        }
         let deletable = settings.presets.filter { $0.name != "Default" }
         if !deletable.isEmpty {
             let sub = NSMenu(title: "Delete Preset")
@@ -174,13 +186,16 @@ final class MainMenu: NSObject {
         capture.selection = sel
     }
 
+    @objc private func updatePreset() {
+        if let name = settings.presetToUpdate { settings.savePreset(named: name) }
+    }
+    @objc private func revertPreset() { settings.revertToPreset() }
+
     @objc private func savePreset() {
         let alert = NSAlert()
-        alert.messageText = "Save Preset"
+        alert.messageText = "Save as New Preset"
         alert.informativeText = "Saves every slider as it is now. Using an existing name replaces that preset."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
-        let current = settings.currentPresetName
-        field.stringValue = current == "Default" ? "" : (current ?? "")
         field.placeholderString = "Name"
         alert.accessoryView = field
         alert.addButton(withTitle: "Save")

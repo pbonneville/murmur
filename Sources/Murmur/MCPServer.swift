@@ -353,6 +353,7 @@ final class MurmurMCP {
 
         case "list_presets":
             return (json(["current": settings.currentPresetName ?? "Custom",
+                          "loaded": settings.activePreset ?? "none", "edited": settings.presetEdited,
                           "presets": ["Default"] + settings.presets.map(\.name)]), false)
 
         case "apply_preset":
@@ -373,6 +374,11 @@ final class MurmurMCP {
             settings.savePreset(named: name)
             return (replacing ? "Replaced the preset \"\(name)\" with the current settings."
                               : "Saved the current settings as \"\(name)\".", false)
+
+        case "revert_preset":
+            guard let name = settings.activePreset else { return ("No preset is loaded.", true) }
+            settings.revertToPreset()
+            return ("Back to \"\(name)\" as it was saved.", false)
 
         case "delete_preset":
             guard let name = args["name"] as? String else { return ("Pass \"name\".", true) }
@@ -523,7 +529,7 @@ final class MurmurMCP {
         ],
         [
             "name": "list_presets",
-            "description": "The saved presets, plus which one is current.",
+            "description": "The saved presets; which one the settings match exactly (current, or Custom); which one was loaded last (loaded); and whether the settings have changed since (edited). To update the loaded preset, call save_preset with its name.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
@@ -535,6 +541,11 @@ final class MurmurMCP {
             "name": "save_preset",
             "description": "Save the current settings as a named preset. Using an existing name replaces that preset.",
             "inputSchema": ["type": "object", "properties": ["name": ["type": "string"]], "required": ["name"]],
+        ],
+        [
+            "name": "revert_preset",
+            "description": "Drop the changes made since the loaded preset was applied or saved.",
+            "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "delete_preset",
