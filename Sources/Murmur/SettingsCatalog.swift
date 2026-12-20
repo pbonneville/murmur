@@ -119,11 +119,11 @@ enum SettingsCatalog {
             SettingInfo(key: "glow", label: "Glow", min: 0, max: 2, isInteger: false,
                         help: "Strength of the soft halo behind the orb while Claude talks."),
             SettingInfo(key: "colorRed", label: "Red", min: 0, max: 1, isInteger: false,
-                        help: "Particle color: red amount."),
+                        help: "Particle color: red amount (0-1). The panel shows the three as one color picker."),
             SettingInfo(key: "colorGreen", label: "Green", min: 0, max: 1, isInteger: false,
-                        help: "Particle color: green amount."),
+                        help: "Particle color: green amount (0-1). The panel shows the three as one color picker."),
             SettingInfo(key: "colorBlue", label: "Blue", min: 0, max: 1, isInteger: false,
-                        help: "Particle color: blue amount."),
+                        help: "Particle color: blue amount (0-1). The panel shows the three as one color picker."),
         ]),
     ]
 

@@ -17,7 +17,12 @@ struct TuningPanel: View {
                 ForEach(SettingsCatalog.groups) { group in
                     section(group.title, group.explanation)
                     ForEach(group.settings) { info in
-                        settingSlider(info)
+                        // The color's red, green and blue are one color well.
+                        if info.key == "colorRed" {
+                            colorWell
+                        } else if !Self.colorKeys.contains(info.key) {
+                            settingSlider(info)
+                        }
                     }
                 }
 
@@ -77,6 +82,29 @@ struct TuningPanel: View {
                     .controlSize(.mini)
             }
             description(info.help)
+        }
+    }
+
+    private static let colorKeys: Set<String> = ["colorRed", "colorGreen", "colorBlue"]
+
+    /// One standard color well for the particle color. It still sets the
+    /// colorRed / colorGreen / colorBlue values, so presets and MCP are
+    /// unchanged.
+    private var colorWell: some View {
+        let color = Binding<Color>(
+            get: {
+                Color(.sRGB, red: settings.value("colorRed"), green: settings.value("colorGreen"),
+                      blue: settings.value("colorBlue"))
+            },
+            set: { newValue in
+                guard let c = NSColor(newValue).usingColorSpace(.sRGB) else { return }
+                settings.set(["colorRed": Double(c.redComponent),
+                              "colorGreen": Double(c.greenComponent),
+                              "colorBlue": Double(c.blueComponent)])
+            })
+        return VStack(alignment: .leading, spacing: 2) {
+            ColorPicker("Color", selection: color, supportsOpacity: false)
+            description("The particles' color. Click the swatch to pick one.")
         }
     }
 
