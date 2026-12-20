@@ -35,8 +35,11 @@ struct FlockView: View {
             // With the guides on, drag a ring (or its handle) to resize it.
             if settings.guidesVisible {
                 GeometryReader { geo in
+                    // Only the rings catch the mouse, so elsewhere a drag
+                    // still moves the murmur-only window.
                     Color.clear
-                        .contentShape(Rectangle())
+                        .contentShape(GuideRings(diameters: [settings.tuning.orbRadius, settings.tuning.orbMaxRadius,
+                                                             settings.tuning.roamRadius].map { ScreenSize.diameter(radius: $0) }))
                         .gesture(guideDrag(size: geo.size))
                 }
             }
@@ -252,5 +255,20 @@ final class GuideFade {
         alpha = alpha < target ? min(alpha + move, target) : max(alpha - move, target)
         // Smooth in and out, not linear.
         return alpha * alpha * (3 - 2 * alpha)
+    }
+}
+
+/// The areas near the size-guide rings that can be dragged.
+private struct GuideRings: Shape {
+    let diameters: [CGFloat]
+
+    func path(in rect: CGRect) -> Path {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        var path = Path()
+        for d in diameters {
+            let circle = Path(ellipseIn: CGRect(x: center.x - d / 2, y: center.y - d / 2, width: d, height: d))
+            path.addPath(circle.strokedPath(StrokeStyle(lineWidth: 36)))
+        }
+        return path
     }
 }

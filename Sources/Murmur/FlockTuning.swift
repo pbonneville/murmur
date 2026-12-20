@@ -285,8 +285,8 @@ final class FlockSettings {
         shapePoints = nil
     }
 
-    /// Size guides only ever show in the normal window.
-    var guidesVisible: Bool { showSizeGuides && !murmurOnly }
+    /// The size guides show when switched on, in the window and in murmur-only mode.
+    var guidesVisible: Bool { showSizeGuides }
 
     func reset() {
         tuning = FlockTuning()
