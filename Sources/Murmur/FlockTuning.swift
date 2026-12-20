@@ -54,7 +54,7 @@ struct FlockTuning: Codable, Equatable {
     var snapSpeed: Float = 7.0
     /// After the voice drops below `gatherStart`, keep the orb together this
     /// long before releasing. Bridges the short pauses between words.
-    var gatherHold: Float = 1.2
+    var gatherHold: Float = 2.5
     /// How slowly the orb comes apart into the murmuration after the hold.
     var gatherRelease: Float = 3.0
     /// Spring pulling each particle to its spot on the orb.
@@ -105,7 +105,7 @@ final class FlockSettings {
     }
 
     private static let versionKey = "flockTuningVersion"
-    private static let currentVersion = 4
+    private static let currentVersion = 5
 
     /// Named snapshots of the tuning, in the order they were saved.
     private(set) var presets: [Preset] = []
@@ -214,6 +214,10 @@ final class FlockSettings {
             if tuning.loudSizeBoost == 0.8 { tuning.loudSizeBoost = new.loudSizeBoost }
             if tuning.quietBrightness == 0.55 { tuning.quietBrightness = new.quietBrightness }
             if tuning.loudBrightness == 1.0 { tuning.loudBrightness = new.loudBrightness }
+        }
+        if version < 5, tuning.gatherHold == 1.2 {
+            // Paul wants a longer pause before the flock lets go.
+            tuning.gatherHold = FlockTuning().gatherHold
         }
         UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
