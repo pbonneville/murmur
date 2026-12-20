@@ -116,6 +116,11 @@ struct FlockView: View {
         let levels = s.glints.isEmpty ? 1 : 4
         var paths = Array(repeating: Path(), count: bands * shadeCount * levels)
         let baseSize = CGFloat(t.particleSize) * (1 + CGFloat(t.loudSizeBoost) * level * gather)
+        // Depth is measured across the flock's own front-to-back span this
+        // frame, so the back of the flock is always the farthest band.
+        var zMin = Float.greatestFiniteMagnitude, zMax = -Float.greatestFiniteMagnitude
+        for p in s.positions { zMin = min(zMin, p.z); zMax = max(zMax, p.z) }
+        let zSpan = max(zMax - zMin, 0.001)
         for (i, p) in s.positions.enumerated() {
             let depth = cameraZ - p.z
             guard depth > 0.1 else { continue }
@@ -123,7 +128,7 @@ struct FlockView: View {
             let x = center.x + CGFloat(p.x) * scale * perspective
             let y = center.y - CGFloat(p.y) * scale * perspective
             let r = baseSize * perspective * 0.5
-            let nearness = min(max((p.z + 1.2) / 2.4, 0), 0.999)
+            let nearness = min(max((p.z - zMin) / zSpan, 0), 0.999)
             let band = Int(nearness * Float(bands))
             let shade = shadeCount > 1 ? Int((UInt32(truncatingIfNeeded: i) &* 2_654_435_761) >> 16) % shadeCount : 0
             let lift = levels > 1 ? min(Int(s.glints[i] * Float(levels)), levels - 1) : 0
