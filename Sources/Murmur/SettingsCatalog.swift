@@ -101,7 +101,7 @@ enum SettingsCatalog {
             SettingInfo(key: "bandShear", label: "Band shear", min: 0, max: 2, isInteger: false,
                         help: "Makes the top and bottom of the orb spin at different speeds, so particles flow past each other."),
             SettingInfo(key: "swirl", label: "Swirl", min: 0, max: 4, isInteger: false,
-                        help: "Sideways push around the orb, on top of the spin. Off by default: it smears the sphere out of shape."),
+                        help: "Sideways push around the orb, on top of the spin. High values smear the sphere out of shape."),
             SettingInfo(key: "ripple", label: "Ripple", min: 0, max: 0.8, isInteger: false,
                         help: "How much waves bulge the orb's surface in and out. Grows with the voice."),
             SettingInfo(key: "rippleSpeed", label: "Ripple speed", min: 0, max: 10, isInteger: false,
