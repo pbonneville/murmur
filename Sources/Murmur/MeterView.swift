@@ -87,7 +87,7 @@ struct MeterView: View {
             if !controller.status.isCapturing { Spacer(minLength: 0) }
         }
         .padding(20)
-        // No minimum here: the window sets it (360 by 320). A taller minimum
+        // No minimum here: the window sets it (360 by 360). A taller minimum
         // here pushed the content past the window's top edge.
         .overlay(alignment: .topTrailing) {
             if controller.status.isCapturing {

@@ -115,7 +115,7 @@ final class MurmurWindow: NSWindow {
     /// Small enough to tuck in a corner, big enough that the controls at the
     /// top right fit with room for the flock below them. Fixed here because
     /// the SwiftUI hosting view resets a plain minSize to zero.
-    static let minimum = NSSize(width: 360, height: 320)
+    static let minimum = NSSize(width: 360, height: 360)
     /// Width of the tuning panel while it's open, added to the minimum so the
     /// controls never get squeezed off the flock area.
     static let panelWidth: CGFloat = 291
