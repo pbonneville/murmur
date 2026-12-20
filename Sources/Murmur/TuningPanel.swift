@@ -20,6 +20,11 @@ struct TuningPanel: View {
                         settingSlider(info)
                     }
                 }
+
+                section("Developer", "Aids for setting things up. Not saved in presets, and never shown in the murmur-only mode.")
+                Toggle("Show size guides", isOn: $settings.showSizeGuides)
+                    .toggleStyle(.checkbox)
+                description("Dashed circles for the orb and the flock's maximum area, labeled with their size on screen.")
             }
             .padding(14)
         }

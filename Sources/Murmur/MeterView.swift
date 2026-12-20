@@ -39,13 +39,6 @@ struct MeterView: View {
                     PresetMenu(settings: flockSettings)
                         .menuStyle(.borderlessButton)
                     Button {
-                        flockSettings.showSizeGuides.toggle()
-                    } label: {
-                        Image(systemName: flockSettings.showSizeGuides ? "circle.circle.fill" : "circle.circle")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Show or hide the orb's and the flock's maximum size on screen")
-                    Button {
                         withAnimation(.easeOut(duration: 0.2)) { showTuning.toggle() }
                     } label: {
                         Image(systemName: "slider.horizontal.3")
