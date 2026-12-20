@@ -2,7 +2,7 @@
 
 A small native macOS app that visualizes Claude's voice: a flock of particles that gathers into a glowing orb while Claude speaks and drifts like a starling murmuration when it's quiet. Built for video journaling.
 
-Status: step 3 of the roadmap (the particle flock). Shapes, the overlay window, and MCP control come next.
+Status: step 3 of the roadmap (the particle flock), plus the settings half of step 6 (MCP control of every setting and preset). Shapes and the overlay window come next.
 
 It captures audio from **Claude Duet, Claude Desktop, or both** (picker at the top of the window, default Both) using ScreenCaptureKit (`SCStream` with `capturesAudio`). With Both, the two apps' audio is mixed, so it reacts to whichever one is speaking. No other app's audio is captured, and no virtual audio device is needed.
 
@@ -73,6 +73,14 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 - **Shapes (5)** are point sets: a sphere for the orb, and points sampled from the surface of a 3D model (USDZ or OBJ, loaded with ModelIO) for the others. Particle `i` keeps its index across shapes, so a morph is just each particle easing from its old home to its new one, with the voice still adding swirl and glow on top.
 - **The MCP server (6)** runs in the app on `127.0.0.1` over Streamable HTTP and maps each tool to an `OrbCommand`. Aiming "at X" needs a screen point, so the first version takes coordinates or named anchors. Pointing at a named window or UI element can come later. Settings tools (`get_settings`, `set_settings` with any subset of slider values, and preset list/apply/save/delete) go through `FlockSettings`, so changes show live in the tuning panel and persist like manual ones.
 - **Open question for 6:** whether Claude Duet can connect to a local MCP server. Claude Code and Claude Desktop can. To check before building step 6.
+
+## Talking to Murmur from Claude (MCP)
+
+While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`. Changes show live in the tuning panel and are saved.
+
+- **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in this folder and approve the `murmur` server when asked.
+- **Claude Desktop:** add a local server to `claude_desktop_config.json` that bridges to the HTTP endpoint, for example `"murmur": {"command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:7531/mcp"]}`.
+- Moving the orb and shapes (steps 4 and 5) will be added as tools when those steps land.
 
 ## License
 

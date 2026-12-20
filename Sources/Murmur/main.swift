@@ -7,6 +7,9 @@ import SwiftUI
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = CaptureController()
+    private let flockSettings = FlockSettings()
+    private var mcp: MurmurMCP?
+    private var mcpServer: MCPServer?
     /// Target state for later steps (shapes, MCP commands). Unused in step 1.
     private let scene = OrbScene()
     private var window: NSWindow?
@@ -19,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = "Murmur"
-        window.contentView = NSHostingView(rootView: MeterView(controller: controller))
+        window.contentView = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
         window.center()
         window.setFrameAutosaveName("MurmurWindow")
         window.makeKeyAndOrderFront(nil)
@@ -27,6 +30,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         NSApp.activate()
         controller.start()
+        startMCPServer()
+    }
+
+    /// Lets Claude change settings and presets mid-conversation (localhost only).
+    private func startMCPServer() {
+        let mcp = MurmurMCP(settings: flockSettings)
+        let saved = UserDefaults.standard.integer(forKey: "mcpPort")
+        let port = (1...65535).contains(saved) ? UInt16(saved) : MCPServer.defaultPort
+        do {
+            let server = try MCPServer(port: port) { body in mcp.handle(body) }
+            server.start()
+            self.mcp = mcp
+            mcpServer = server
+        } catch {
+            NSLog("Murmur: couldn't start the MCP server on port \(port): \(error)")
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

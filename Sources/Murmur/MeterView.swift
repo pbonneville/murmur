@@ -4,7 +4,7 @@ import SwiftUI
 /// flock), the tuning panel, and status / permission messages.
 struct MeterView: View {
     let controller: CaptureController
-    @State private var flockSettings = FlockSettings()
+    let flockSettings: FlockSettings
     @State private var showTuning = false
 
     var body: some View {

@@ -204,6 +204,36 @@ final class FlockSettings {
         tuning = FlockTuning()
     }
 
+    /// All settings as a key → number dictionary (keys as in SettingsCatalog).
+    var values: [String: Double] {
+        guard let data = try? JSONEncoder().encode(tuning),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        return dict.compactMapValues { ($0 as? NSNumber)?.doubleValue }
+    }
+
+    func value(_ key: String) -> Double { values[key] ?? 0 }
+
+    /// Sets any subset of settings by key, clamped to each slider's range.
+    /// Returns the keys that aren't settings (nothing is changed for those).
+    @discardableResult
+    func set(_ updates: [String: Double]) -> [String] {
+        var unknown: [String] = []
+        guard let data = try? JSONEncoder().encode(tuning),
+              var dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return Array(updates.keys) }
+        for (key, raw) in updates {
+            guard let info = SettingsCatalog.info(key), raw.isFinite else { unknown.append(key); continue }
+            let v = Swift.min(Swift.max(raw, info.min), info.max)
+            dict[key] = info.isInteger ? Int(v.rounded()) as Any : v as Any
+        }
+        if let merged = try? JSONSerialization.data(withJSONObject: dict),
+           let new = try? JSONDecoder().decode(FlockTuning.self, from: merged), new != tuning {
+            tuning = new
+        }
+        return unknown
+    }
+
     private func save() {
         if let data = try? JSONEncoder().encode(tuning) {
             UserDefaults.standard.set(data, forKey: Self.key)

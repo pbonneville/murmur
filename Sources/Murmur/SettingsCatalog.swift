@@ -1,0 +1,114 @@
+import Foundation
+
+/// Every tuning setting, grouped as in the tuning panel. The panel and the
+/// MCP server both read this, so the two always agree on names, ranges and
+/// descriptions.
+struct SettingInfo: Sendable, Identifiable {
+    /// The FlockTuning property name (and JSON key).
+    let key: String
+    let label: String
+    let min: Double
+    let max: Double
+    let isInteger: Bool
+    let help: String
+    var id: String { key }
+}
+
+struct SettingGroup: Sendable, Identifiable {
+    let title: String
+    let explanation: String
+    let settings: [SettingInfo]
+    var id: String { title }
+}
+
+enum SettingsCatalog {
+    static let groups: [SettingGroup] = [
+        SettingGroup(title: "Flock", explanation: "How the dots move while Claude is quiet: the murmuration.", settings: [
+            SettingInfo(key: "separationWeight", label: "Separation", min: 0, max: 8, isInteger: false,
+                        help: "How hard birds push away from neighbors that get too close. Higher spreads the flock out."),
+            SettingInfo(key: "alignmentWeight", label: "Alignment", min: 0, max: 5, isInteger: false,
+                        help: "How much each bird copies its neighbors' direction. Higher makes the flock turn together, in sweeping waves."),
+            SettingInfo(key: "cohesionWeight", label: "Cohesion", min: 0, max: 5, isInteger: false,
+                        help: "How much birds steer toward their neighbors. Higher makes tighter clumps."),
+            SettingInfo(key: "neighborRadius", label: "Neighbor radius", min: 0.04, max: 0.4, isInteger: false,
+                        help: "How far each bird looks for neighbors. Larger means bigger groups move as one."),
+            SettingInfo(key: "separationRadius", label: "Personal space", min: 0.01, max: 0.2, isInteger: false,
+                        help: "How close neighbors can get before Separation pushes them apart."),
+            SettingInfo(key: "maxNeighbors", label: "Neighbors tracked", min: 1, max: 30, isInteger: true,
+                        help: "How many neighbors each bird pays attention to. Real starlings track about 7."),
+            SettingInfo(key: "minSpeed", label: "Min speed", min: 0, max: 1.5, isInteger: false,
+                        help: "The slowest a bird ever flies. Keeps the flock from stalling."),
+            SettingInfo(key: "maxSpeed", label: "Max speed", min: 0.1, max: 2.5, isInteger: false,
+                        help: "The fastest a bird flies in the murmuration."),
+            SettingInfo(key: "roamRadius", label: "Roam radius", min: 0.4, max: 1.6, isInteger: false,
+                        help: "How big an area the flock wanders in, relative to the screen (1 = about a third of the screen's height across). Resizing the window doesn't change it."),
+            SettingInfo(key: "boundaryWeight", label: "Wall strength", min: 0, max: 8, isInteger: false,
+                        help: "How firmly birds are turned back at the edge of the roam area."),
+            SettingInfo(key: "wanderPull", label: "Wander pull", min: 0, max: 3, isInteger: false,
+                        help: "How strongly the whole flock is steered around the space. Higher means bigger, bolder sweeps."),
+            SettingInfo(key: "wanderSpeed", label: "Wander speed", min: 0, max: 0.5, isInteger: false,
+                        help: "How quickly the flock's overall path changes."),
+        ]),
+        SettingGroup(title: "Orb", explanation: "How the orb looks and moves while Claude talks.", settings: [
+            SettingInfo(key: "gatherStart", label: "Gather starts at", min: 0, max: 0.5, isInteger: false,
+                        help: "How loud the voice must be (the 0-100 readout ÷ 100) before the flock starts to gather."),
+            SettingInfo(key: "gatherFull", label: "Fully gathered at", min: 0.05, max: 1, isInteger: false,
+                        help: "Loudness at which the flock is pulled fully into the orb."),
+            SettingInfo(key: "orbRadius", label: "Orb size", min: 0.1, max: 0.8, isInteger: false,
+                        help: "Size of the orb, relative to the screen. Resizing the window doesn't change it."),
+            SettingInfo(key: "voiceShape", label: "Voice shape reaction", min: 0, max: 3, isInteger: false,
+                        help: "How much Claude's voice changes the orb's shape: it swells with loudness, surges outward on louder syllables, and its waves grow. 0 turns this off."),
+            SettingInfo(key: "orbSpin", label: "Orb spin", min: -2, max: 2, isInteger: false,
+                        help: "How fast the orb turns even at low volume. Negative spins the other way."),
+            SettingInfo(key: "spinWithVoice", label: "Spin with voice", min: 0, max: 5, isInteger: false,
+                        help: "Extra spin added as Claude gets louder."),
+            SettingInfo(key: "bandShear", label: "Band shear", min: 0, max: 2, isInteger: false,
+                        help: "Makes the top and bottom of the orb spin at different speeds, so particles flow past each other."),
+            SettingInfo(key: "swirl", label: "Swirl", min: 0, max: 4, isInteger: false,
+                        help: "Sideways push around the orb, on top of the spin. Off by default: it smears the sphere out of shape."),
+            SettingInfo(key: "ripple", label: "Ripple", min: 0, max: 0.8, isInteger: false,
+                        help: "How much waves bulge the orb's surface in and out. Grows with the voice."),
+            SettingInfo(key: "rippleSpeed", label: "Ripple speed", min: 0, max: 10, isInteger: false,
+                        help: "How fast the waves travel across the surface."),
+            SettingInfo(key: "rippleDetail", label: "Ripple detail", min: 0.5, max: 6, isInteger: false,
+                        help: "How many waves there are. Low is a few big swells, high is many small ripples."),
+        ]),
+        SettingGroup(title: "Timing", explanation: "How fast the flock snaps into the orb, how long it holds, and how slowly it lets go.", settings: [
+            SettingInfo(key: "gatherAttack", label: "Gather time (s)", min: 0.01, max: 1, isInteger: false,
+                        help: "How fast the flock commits to the orb when Claude starts talking. Smaller is snappier."),
+            SettingInfo(key: "snapSpeed", label: "Snap speed", min: 0.5, max: 15, isInteger: false,
+                        help: "Top speed of particles flying into the orb. Higher snaps together faster."),
+            SettingInfo(key: "springStrength", label: "Spring", min: 5, max: 600, isInteger: false,
+                        help: "How hard each particle is pulled to its spot on the orb. Higher is faster and tighter."),
+            SettingInfo(key: "springDamping", label: "Spring damping", min: 0, max: 60, isInteger: false,
+                        help: "Calms the pull so particles settle instead of bouncing. Too low wobbles, too high is sluggish."),
+            SettingInfo(key: "gatherHold", label: "Hold after voice stops (s)", min: 0, max: 5, isInteger: false,
+                        help: "How long the orb stays together after the voice goes quiet. Bridges pauses between words."),
+            SettingInfo(key: "gatherRelease", label: "Release time (s)", min: 0.1, max: 8, isInteger: false,
+                        help: "After the hold, how many seconds the orb takes to fade back into the murmuration. Higher is gentler."),
+        ]),
+        SettingGroup(title: "Look", explanation: "Number of dots, their size, brightness, glow and color.", settings: [
+            SettingInfo(key: "count", label: "Count", min: 200, max: 4000, isInteger: true,
+                        help: "How many particles there are. More looks richer but uses more CPU."),
+            SettingInfo(key: "particleSize", label: "Particle size", min: 0.5, max: 8, isInteger: false,
+                        help: "Size of each particle."),
+            SettingInfo(key: "loudSizeBoost", label: "Loud size boost", min: 0, max: 4, isInteger: false,
+                        help: "How much particles grow when Claude is loud."),
+            SettingInfo(key: "quietBrightness", label: "Quiet brightness", min: 0, max: 1, isInteger: false,
+                        help: "Brightness of the particles when it's silent."),
+            SettingInfo(key: "loudBrightness", label: "Loud brightness", min: 0, max: 1, isInteger: false,
+                        help: "Brightness at full loudness."),
+            SettingInfo(key: "glow", label: "Glow", min: 0, max: 2, isInteger: false,
+                        help: "Strength of the soft halo behind the orb while Claude talks."),
+            SettingInfo(key: "colorRed", label: "Red", min: 0, max: 1, isInteger: false,
+                        help: "Particle color: red amount."),
+            SettingInfo(key: "colorGreen", label: "Green", min: 0, max: 1, isInteger: false,
+                        help: "Particle color: green amount."),
+            SettingInfo(key: "colorBlue", label: "Blue", min: 0, max: 1, isInteger: false,
+                        help: "Particle color: blue amount."),
+        ]),
+    ]
+
+    static let all: [SettingInfo] = groups.flatMap(\.settings)
+    static func info(_ key: String) -> SettingInfo? { all.first { $0.key == key } }
+}
