@@ -55,6 +55,7 @@ Loudness tuning (`floorDB`, `ceilingDB`, `attack`, `release`) is in `LevelMeter.
 4. Borderless, transparent, always-on-top, click-through window, optional full-screen overlay, menu bar app with no Dock icon, green background mode for OBS
 5. Shapes. Each particle has a "home" position. By default the homes sit on a sphere (the orb). The orb can move anywhere on the screen, and its particles flow (not snap) into a 3D shape such as a pointing finger, an arrow, or a dog, sampled from a 3D model, then flow back to the orb.
 6. A small local MCP server inside the app, so Claude can call it mid-conversation: "move to the top right", "become a pointer aimed at X", "back to orb". It also controls every tuning setting: read and set any slider, and list, apply, save and delete presets.
+7. Exploration, later: color and waves that follow emotion. Murmur would read the tone of Claude's voice, or tag the transcript with a small fast model (excited, careful, unsure), and drift the orb's color and waves that way on its own. MCP stays for deliberate changes. Nothing built yet.
 
 The idea: the orb goes to a part of the screen and turns into a shape to point something out. The rest of the time it's just the orb.
 
