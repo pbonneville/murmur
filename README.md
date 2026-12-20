@@ -1,0 +1,77 @@
+# Murmur
+
+A small native macOS app that visualizes Claude's voice: a flock of particles that gathers into a glowing orb while Claude speaks and drifts like a starling murmuration when it's quiet. Built for video journaling.
+
+Status: step 1 of the roadmap (a live loudness meter). The visuals come in later steps.
+
+It captures audio from **Claude Duet, Claude Desktop, or both** (picker at the top of the window, default Both) using ScreenCaptureKit (`SCStream` with `capturesAudio`). With Both, the two apps' audio is mixed, so it reacts to whichever one is speaking. No other app's audio is captured, and no virtual audio device is needed.
+
+| Source | Bundle ID prefix |
+|---|---|
+| Claude Duet | `com.anthropic.aibo` |
+| Claude Desktop | `com.anthropic.claudefordesktop` (includes its Electron helper processes, where its audio plays) |
+
+## Run
+
+```bash
+make run
+```
+
+This builds a release binary, wraps it in `build/Murmur.app`, ad-hoc signs it, and opens it. Requires macOS 15 or later and Xcode 16 or later.
+
+### First launch: Screen Recording permission
+
+macOS treats app audio capture as screen recording, so the first launch shows a system prompt.
+
+1. Allow it, or open **System Settings → Privacy & Security → Screen & System Audio Recording** and turn on **Murmur**.
+2. Click **Relaunch Murmur** in the app window. macOS only applies the grant after a relaunch.
+
+If permission is off, the window explains this and offers buttons to open Settings and relaunch.
+
+The build is ad-hoc signed, so after a rebuild macOS may ask for permission again. To avoid that, build with a stable signing identity: `SIGN_IDENTITY="Apple Development: …" make run`.
+
+## Layout
+
+| File | Role |
+|---|---|
+| `AppAudioCapture.swift` | `SCStream` filtered to the selected apps; computes RMS per audio buffer |
+| `LevelMeter.swift` | Converts RMS to dB, maps it to 0...1, and smooths it with time-based attack and release. Thread-safe; any renderer reads `level()` every frame |
+| `CaptureController.swift` | Sources and selection, permission, finding the apps, rebuilding the stream when one launches or quits |
+| `MeterView.swift` | Step 1 visual: a big 0-100 number and a bar |
+| `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
+| `main.swift` | AppKit app delegate that owns the window |
+
+Loudness tuning (`floorDB`, `ceilingDB`, `attack`, `release`) is in `LevelMeter.Tuning`.
+
+## Roadmap
+
+1. ✅ Capture Claude Duet's and/or Claude Desktop's audio and show its loudness
+2. One glowing dot that grows with the voice
+3. Particle cloud (Metal or SceneKit) that swirls and brightens on speech. When it's quiet, the particles settle into a starling murmuration: flocking (separation, alignment, cohesion) so they flow as one shifting shape.
+4. Borderless, transparent, always-on-top, click-through window, optional full-screen overlay, menu bar app with no Dock icon, green background mode for OBS
+5. Shapes. Each particle has a "home" position. By default the homes sit on a sphere (the orb). The orb can move anywhere on the screen, and its particles flow (not snap) into a 3D shape such as a pointing finger, an arrow, or a dog, sampled from a 3D model, then flow back to the orb.
+6. A small local MCP server inside the app, so Claude can call it mid-conversation: "move to the top right", "become a pointer aimed at X", "back to orb".
+
+The idea: the orb goes to a part of the screen and turns into a shape to point something out. The rest of the time it's just the orb.
+
+### How the pieces fit
+
+```
+MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2, 3, 5)
+                                                     ▲
+                                LevelMeter.level() ──┘
+```
+
+- **The renderer reads two inputs every frame:** loudness from `LevelMeter` and the target position and shape from `OrbScene`. It animates toward the target. Whatever sends commands never touches particles.
+- **Moving the orb (5)** happens inside a full-screen, click-through overlay (4), not by dragging a small window around. That keeps movement smooth and lets the orb reach any spot.
+- **The murmuration is the resting state.** Each frame, a particle's motion blends two pulls: flocking (separation, alignment, cohesion, kept loosely around the orb's position) and a spring toward its "home" point. When it's quiet, flocking dominates and the particles murmurate. When Claude talks, the flock gathers into the round orb: loudness turns up the spring toward the sphere homes, along with glow and swirl. When it goes quiet, the spring relaxes and the flock releases back into the murmuration. A shape (5) also turns up the spring, toward that shape's homes instead; releasing it lets the flock drift back into the murmuration.
+- **This blend will need a lot of tuning by eye.** The plan for step 3 is to keep every knob in one place (a tuning struct like `LevelMeter.Tuning`): how strongly loudness pulls toward the orb, how fast it gathers and releases, the flocking weights (separation, alignment, cohesion), flock speed and how far it roams, glow, and swirl. Changing a knob should change the look without touching the simulation code, and a debug panel with live sliders is worth adding early.
+- **Shapes (5)** are point sets: a sphere for the orb, and points sampled from the surface of a 3D model (USDZ or OBJ, loaded with ModelIO) for the others. Particle `i` keeps its index across shapes, so a morph is just each particle easing from its old home to its new one, with the voice still adding swirl and glow on top.
+- **The MCP server (6)** runs in the app on `127.0.0.1` over Streamable HTTP and maps each tool to an `OrbCommand`. Aiming "at X" needs a screen point, so the first version takes coordinates or named anchors. Pointing at a named window or UI element can come later.
+- **Open question for 6:** whether Claude Duet can connect to a local MCP server. Claude Code and Claude Desktop can. To check before building step 6.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Murmur is an independent project and is not affiliated with or endorsed by Anthropic. Claude is a trademark of Anthropic.
