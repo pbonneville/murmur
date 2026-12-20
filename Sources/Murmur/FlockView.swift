@@ -8,6 +8,8 @@ struct FlockView: View {
     let meter: LevelMeter
     let settings: FlockSettings
     @State private var simulation = FlockSimulation()
+    /// The setting a size-guide drag is changing (orbRadius or roamRadius).
+    @State private var draggingKey: String?
 
     var body: some View {
         TimelineView(.animation) { _ in
@@ -22,6 +24,37 @@ struct FlockView: View {
                 if guides { Self.drawSizeGuides(tuning: tuning, in: &context, size: size) }
             }
         }
+        .overlay {
+            // With the guides on, drag a ring (or its handle) to resize it.
+            if settings.showSizeGuides {
+                GeometryReader { geo in
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(guideDrag(size: geo.size))
+                }
+            }
+        }
+    }
+
+    private func guideDrag(size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { drag in
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                func distance(_ p: CGPoint) -> CGFloat { hypot(p.x - center.x, p.y - center.y) }
+                if draggingKey == nil {
+                    // Pick the ring nearest where the drag started, if close.
+                    let start = distance(drag.startLocation)
+                    let rings = [("orbRadius", settings.tuning.orbRadius), ("roamRadius", settings.tuning.roamRadius)]
+                        .map { ($0.0, abs(ScreenSize.diameter(radius: $0.1) / 2 - start)) }
+                        .sorted { $0.1 < $1.1 }
+                    guard let nearest = rings.first, nearest.1 < 18 else { return }
+                    draggingKey = nearest.0
+                }
+                guard let key = draggingKey else { return }
+                let radius = ScreenSize.worldRadius(forDiameter: distance(drag.location) * 2)
+                settings.set([key: Double(radius)])
+            }
+            .onEnded { _ in draggingKey = nil }
     }
 
     private static func draw(_ s: FlockSimulation.Snapshot, tuning t: FlockTuning, in context: inout GraphicsContext, size: CGSize) {
@@ -88,6 +121,13 @@ enum ScreenSize {
         return 2 * pointsPerUnit * r * cameraZ / (cameraZ * cameraZ - r * r).squareRoot()
     }
 
+    /// Inverse of `diameter(radius:)`: the world radius whose silhouette is
+    /// this many points across.
+    @MainActor static func worldRadius(forDiameter d: CGFloat) -> CGFloat {
+        let k = d / 2 / pointsPerUnit
+        return k * cameraZ / (cameraZ * cameraZ + k * k).squareRoot()
+    }
+
     @MainActor static func describe(radius: Float) -> String {
         let d = diameter(radius: radius)
         return "\(Int(d.rounded())) pt · \(Int((d / screenHeight * 100).rounded()))% of screen height"
@@ -108,6 +148,9 @@ extension FlockView {
             let r = ScreenSize.diameter(radius: radius) / 2
             let circle = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
             context.stroke(circle, with: .color(color), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+            // Drag handle on the right of the ring.
+            let handle = CGRect(x: center.x + r - 4, y: center.y - 4, width: 8, height: 8)
+            context.fill(Path(ellipseIn: handle), with: .color(color))
             drawCurved("\(name): \(ScreenSize.describe(radius: radius))".uppercased(),
                        around: center, radius: r + 4, color: color, in: &context)
         }
