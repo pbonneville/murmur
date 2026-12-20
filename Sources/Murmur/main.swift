@@ -32,9 +32,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // tuning panel, a relaunch): the window keeps the size Paul gave it.
         hosting.sizingOptions = []
         window.contentView = hosting
-        // Small enough to tuck in a corner, big enough that the controls at
-        // the top right fit with room for the flock below them.
-        window.minSize = NSSize(width: 360, height: 320)
         // Reopen at the last size and position. The frame is saved on every
         // move and resize, so it survives a kill or crash, not only a quit.
         if !window.setFrameUsingName(Self.frameName) { window.center() }
@@ -107,6 +104,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @MainActor
 final class MurmurWindow: NSWindow {
     private(set) var isMurmurOnly = false
+
+    /// Small enough to tuck in a corner, big enough that the controls at the
+    /// top right fit with room for the flock below them. Fixed here because
+    /// the SwiftUI hosting view resets a plain minSize to zero.
+    static let minimum = NSSize(width: 360, height: 320)
+    override var minSize: NSSize {
+        get { Self.minimum }
+        set {}
+    }
     /// Whether the normal window is see-through frosted glass.
     var frosted = true {
         didSet { if !isMurmurOnly { applyNormalBackground() } }
