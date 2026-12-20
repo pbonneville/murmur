@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Main window content: the source picker, the visual (step 3: the particle
+/// Main window content: the visual (step 3: the particle
 /// flock), the tuning panel, and status / permission messages.
 struct MeterView: View {
     let controller: CaptureController
@@ -35,14 +35,8 @@ struct MeterView: View {
     }
 
     private var content: some View {
-        @Bindable var controller = controller
+        // Which Claude app to follow is chosen from the Listen To menu (or MCP).
         return VStack(spacing: 16) {
-            Picker("Listen to", selection: $controller.selection) {
-                ForEach(SourceSelection.allCases) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
             switch controller.status {
             case .capturing(let sources):
                 FlockView(meter: controller.meter, settings: flockSettings)
