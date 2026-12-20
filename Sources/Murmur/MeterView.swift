@@ -41,34 +41,7 @@ struct MeterView: View {
             case .capturing:
                 FlockView(meter: controller.meter, settings: flockSettings)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack {
-                    Spacer()
-                    PresetMenu(settings: flockSettings)
-                        .menuStyle(.borderlessButton)
-                    Button {
-                        flockSettings.murmurOnly = true
-                    } label: {
-                        Image(systemName: "bird")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Murmur-only: just the flock, floating over other windows. Press Esc to come back.")
-                    Button {
-                        flockSettings.showSizeGuides.toggle()
-                    } label: {
-                        Image(systemName: flockSettings.showSizeGuides ? "circle.circle.fill" : "circle.circle")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Show or hide the size guides (drag a ring to resize)")
-                    Button {
-                        withAnimation(.easeOut(duration: 0.2)) { flockSettings.showTuningPanel.toggle() }
-                    } label: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
-                    .buttonStyle(.borderless)
-                    .help("Show or hide the tuning sliders")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                    .overlay(alignment: .topTrailing) { controls }
 
             case .starting:
                 Spacer(minLength: 0)
@@ -101,6 +74,53 @@ struct MeterView: View {
         }
         .padding(20)
         .frame(minWidth: 360, minHeight: 360)
+    }
+}
+
+extension MeterView {
+    /// The window's controls, top right, quiet so they don't pull the eye
+    /// from the flock, and big enough to hit easily.
+    fileprivate var controls: some View {
+        HStack(spacing: 4) {
+            PresetMenu(settings: flockSettings)
+                .menuStyle(.borderlessButton)
+                .font(.system(size: 13))
+                .padding(.trailing, 6)
+            ControlButton(symbol: "bird",
+                          help: "Murmur-only: just the flock, floating over other windows. Press Esc to come back.") {
+                flockSettings.murmurOnly = true
+            }
+            ControlButton(symbol: flockSettings.showSizeGuides ? "circle.circle.fill" : "circle.circle",
+                          help: "Show or hide the size guides (drag a ring to resize)") {
+                flockSettings.showSizeGuides.toggle()
+            }
+            ControlButton(symbol: "slider.horizontal.3", help: "Show or hide the tuning sliders") {
+                withAnimation(.easeOut(duration: 0.2)) { flockSettings.showTuningPanel.toggle() }
+            }
+        }
+        .foregroundStyle(.white.opacity(0.4))
+        .tint(.white.opacity(0.4))
+    }
+}
+
+/// A quiet icon button with a generous hit area.
+private struct ControlButton: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17))
+                .frame(width: 34, height: 34)
+                .contentShape(Rectangle())
+                .foregroundStyle(.white.opacity(hovering ? 0.75 : 0.4))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .help(help)
     }
 }
 
