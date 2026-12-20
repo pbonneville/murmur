@@ -278,8 +278,9 @@ final class MurmurMCP {
                 case "window":
                     if let w = window(), let f = value as? [String: Any] {
                         var frame = w.frame
-                        if let v = (f["width"] as? NSNumber)?.doubleValue { frame.size.width = v }
-                        if let v = (f["height"] as? NSNumber)?.doubleValue {
+                        if let v = (f["width"] as? NSNumber)?.doubleValue { frame.size.width = max(v, w.minSize.width) }
+                        if var v = (f["height"] as? NSNumber)?.doubleValue {
+                            v = max(v, w.minSize.height)
                             frame.origin.y += frame.size.height - v  // keep the top edge put
                             frame.size.height = v
                         }
