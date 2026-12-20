@@ -115,6 +115,9 @@ struct FlockTuning: Codable, Equatable {
     /// A band of extra light rolling through the flock with the density
     /// waves. 0 is off.
     var shimmer: Float = 0.5
+    /// How much farther dots fade, so the flock reads as deep. 0.65 was
+    /// the old fixed amount.
+    var depthFade: Float = 0.9
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.
