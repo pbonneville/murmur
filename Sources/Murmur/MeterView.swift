@@ -5,16 +5,16 @@ import SwiftUI
 struct MeterView: View {
     let controller: CaptureController
     let flockSettings: FlockSettings
-    @State private var showTuning = false
 
     var body: some View {
         HStack(spacing: 0) {
             content
-            if showTuning {
+            if flockSettings.showTuningPanel {
                 Divider()
                 TuningPanel(settings: flockSettings)
             }
         }
+        .animation(.easeOut(duration: 0.2), value: flockSettings.showTuningPanel)
         .background(.black)
         .environment(\.colorScheme, .dark)
     }
@@ -39,7 +39,7 @@ struct MeterView: View {
                     PresetMenu(settings: flockSettings)
                         .menuStyle(.borderlessButton)
                     Button {
-                        withAnimation(.easeOut(duration: 0.2)) { showTuning.toggle() }
+                        withAnimation(.easeOut(duration: 0.2)) { flockSettings.showTuningPanel.toggle() }
                     } label: {
                         Image(systemName: "slider.horizontal.3")
                     }

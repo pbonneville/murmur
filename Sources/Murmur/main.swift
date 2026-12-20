@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Lets Claude change settings and presets mid-conversation (localhost only).
     private func startMCPServer() {
-        let mcp = MurmurMCP(settings: flockSettings)
+        let mcp = MurmurMCP(settings: flockSettings, capture: controller)
         let saved = UserDefaults.standard.integer(forKey: "mcpPort")
         let port = (1...65535).contains(saved) ? UInt16(saved) : MCPServer.defaultPort
         do {

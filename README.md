@@ -76,7 +76,7 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 
 ## Talking to Murmur from Claude (MCP)
 
-While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`. Changes show live in the tuning panel and are saved.
+While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the tuning panel, the size guides) and `show_size_guides`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
 
 - **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in this folder and approve the `murmur` server when asked.
 - **Claude Desktop:** add a local server to `claude_desktop_config.json` that bridges to the HTTP endpoint, for example `"murmur": {"command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:7531/mcp"]}`.

@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import QuartzCore
 
 /// A small MCP server (Streamable HTTP, JSON responses) so Claude can control
 /// Murmur mid-conversation. It listens on 127.0.0.1 only, so nothing outside
@@ -162,8 +163,12 @@ final class MCPServer: @unchecked Sendable {
 @MainActor
 final class MurmurMCP {
     private let settings: FlockSettings
+    private let capture: CaptureController
 
-    init(settings: FlockSettings) { self.settings = settings }
+    init(settings: FlockSettings, capture: CaptureController) {
+        self.settings = settings
+        self.capture = capture
+    }
 
     func handle(_ body: Data) -> Data? {
         guard let message = try? JSONSerialization.jsonObject(with: body) as? [String: Any] else {
@@ -236,6 +241,30 @@ final class MurmurMCP {
             }
             return (json(report), bad.count == raw.count)
 
+        case "get_app_options":
+            return (json(appOptions()), false)
+
+        case "set_app_options":
+            var changed: [String] = []
+            var bad: [String] = []
+            for (key, value) in args {
+                switch key {
+                case "source":
+                    if let raw = value as? String, let sel = SourceSelection(rawValue: raw) {
+                        capture.selection = sel; changed.append(key)
+                    } else { bad.append(key) }
+                case "sizeGuides":
+                    if let on = value as? Bool { settings.showSizeGuides = on; changed.append(key) } else { bad.append(key) }
+                case "tuningPanel":
+                    if let on = value as? Bool { settings.showTuningPanel = on; changed.append(key) } else { bad.append(key) }
+                default:
+                    bad.append(key)
+                }
+            }
+            var report = appOptions()
+            if !bad.isEmpty { report["unknownOrInvalid"] = bad.sorted() }
+            return (json(report), changed.isEmpty)
+
         case "show_size_guides":
             guard let visible = args["visible"] as? Bool else { return ("Pass \"visible\": true or false.", true) }
             settings.showSizeGuides = visible
@@ -282,6 +311,25 @@ final class MurmurMCP {
         }
     }
 
+    private func appOptions() -> [String: Any] {
+        let status: String
+        switch capture.status {
+        case .starting: status = "starting"
+        case .needsPermission: status = "needs Screen Recording permission"
+        case .waitingForApp: status = "waiting for a Claude app to start"
+        case .capturing(let sources): status = "listening to " + sources.map(\.displayName).joined(separator: " and ")
+        case .failed(let message): status = "failed: \(message)"
+        }
+        return [
+            "source": capture.selection.rawValue,
+            "sourceChoices": SourceSelection.allCases.map(\.rawValue),
+            "sizeGuides": settings.showSizeGuides,
+            "tuningPanel": settings.showTuningPanel,
+            "status": status,
+            "voiceLevel": Int((capture.meter.level(at: CACurrentMediaTime()) * 100).rounded()),
+        ]
+    }
+
     private func settingsReport(only keys: Set<String>? = nil) -> [String: Any] {
         let values = settings.values
         let groups: [[String: Any]] = SettingsCatalog.groups.compactMap { group in
@@ -306,8 +354,9 @@ final class MurmurMCP {
         wavy orb while Claude talks. These tools read and change every setting in its \
         tuning panel and manage presets; changes show live and are saved. Call \
         get_settings first to see keys, ranges and what each one does. Values are \
-        clamped to each slider's range. Moving the orb around the screen and turning \
-        it into shapes are not available yet.
+        clamped to each slider's range. get_app_options / set_app_options cover the \
+        rest of the app (which Claude app to follow, the size guides, the tuning panel). \
+        Moving the orb around the screen and turning it into shapes are not available yet.
         """
 
     private static let tools: [[String: Any]] = [
@@ -324,6 +373,23 @@ final class MurmurMCP {
                 "properties": ["values": ["type": "object", "description": "Setting key → number.",
                                           "additionalProperties": ["type": "number"]]],
                 "required": ["values"],
+            ],
+        ],
+        [
+            "name": "get_app_options",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, the capture status, and the current voice level (0-100).",
+            "inputSchema": ["type": "object", "properties": [String: Any]()],
+        ],
+        [
+            "name": "set_app_options",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel).",
+            "inputSchema": [
+                "type": "object",
+                "properties": [
+                    "source": ["type": "string", "enum": ["duet", "desktop", "both"]],
+                    "sizeGuides": ["type": "boolean"],
+                    "tuningPanel": ["type": "boolean"],
+                ],
             ],
         ],
         [

@@ -200,6 +200,11 @@ final class FlockSettings {
         UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
 
+    /// Whether the tuning panel is open beside the visual.
+    var showTuningPanel: Bool = UserDefaults.standard.bool(forKey: "showTuningPanel") {
+        didSet { UserDefaults.standard.set(showTuningPanel, forKey: "showTuningPanel") }
+    }
+
     /// Show outlines of the orb's and the flock's maximum size on screen.
     /// A view option, not part of the tuning or presets.
     var showSizeGuides: Bool = UserDefaults.standard.bool(forKey: "showSizeGuides") {

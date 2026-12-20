@@ -108,10 +108,37 @@ extension FlockView {
             let r = ScreenSize.diameter(radius: radius) / 2
             let circle = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
             context.stroke(circle, with: .color(color), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-            let label = Text("\(name): \(ScreenSize.describe(radius: radius))")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(color)
-            context.draw(label, at: CGPoint(x: center.x, y: center.y - r - 8), anchor: .bottom)
+            drawCurved("\(name): \(ScreenSize.describe(radius: radius))".uppercased(),
+                       around: center, radius: r + 4, color: color, in: &context)
+        }
+    }
+}
+
+extension FlockView {
+    /// Draws text glyph by glyph along the top of a circle, centered at the
+    /// top and reading left to right, each glyph turned to follow the arc.
+    @MainActor
+    static func drawCurved(_ string: String, around center: CGPoint, radius: CGFloat,
+                           color: Color, in context: inout GraphicsContext) {
+        guard radius > 1 else { return }
+        let glyphs = string.map { ch in
+            context.resolve(Text(String(ch)).font(.system(size: 10, weight: .semibold)).foregroundStyle(color))
+        }
+        let widths = glyphs.map { $0.measure(in: CGSize(width: 100, height: 100)).width + 0.6 }
+        let total = widths.reduce(0, +)
+        // Arc angle per point of text at this radius; cap the text to most of
+        // the circle so a small ring doesn't wrap onto itself.
+        let span = min(total / radius, .pi * 1.8)
+        let squeeze = span / max(total / radius, 0.0001)
+        var angle = -CGFloat.pi / 2 - span / 2
+        for (glyph, width) in zip(glyphs, widths) {
+            let step = width / radius * squeeze
+            let mid = angle + step / 2
+            var c = context
+            c.translateBy(x: center.x + radius * cos(mid), y: center.y + radius * sin(mid))
+            c.rotate(by: .radians(Double(mid + .pi / 2)))
+            c.draw(glyph, at: .zero, anchor: .bottom)
+            angle += step
         }
     }
 }
