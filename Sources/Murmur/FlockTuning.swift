@@ -71,9 +71,9 @@ struct FlockTuning: Codable, Equatable {
     var loudBrightness: Float = 0.9
     /// Soft glow behind the orb while talking.
     var glow: Float = 0.7
-    var colorRed: Float = 0.95
-    var colorGreen: Float = 0.58
-    var colorBlue: Float = 0.42
+    var colorRed: Float = 1.0
+    var colorGreen: Float = 0.12
+    var colorBlue: Float = 0.1
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.
