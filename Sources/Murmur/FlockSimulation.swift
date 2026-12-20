@@ -19,6 +19,9 @@ final class FlockSimulation {
 
     private var positions: [SIMD3<Float>] = []
     private var velocities: [SIMD3<Float>] = []
+    /// Each bird's own drift direction (unit), wandering slowly at random.
+    private var driftDirs: [SIMD3<Float>] = []
+    private var rng: UInt64 = 0x9E37_79B9_7F4A_7C15
     /// Unit-sphere homes (the orb). Scaled by `orbRadius` at use.
     private var homes: [SIMD3<Float>] = []
     private var gather: Float = 0
@@ -95,6 +98,9 @@ final class FlockSimulation {
         // Shuffle homes so neighbors in the flock don't map to neighbors on
         // the orb; gathering then looks like birds converging from everywhere.
         homes.shuffle()
+        driftDirs = (0..<n).map { _ in
+            simd_normalize(SIMD3(Float.random(in: -1...1), Float.random(in: -1...1), Float.random(in: -1...1)) + 0.001)
+        }
         cellOf = Array(repeating: 0, count: n)
         sorted = Array(repeating: 0, count: n)
         headingHistory = []
@@ -214,6 +220,14 @@ final class FlockSimulation {
                     let ub = -cos(pa) * sin(pb) * ka / body.halfLength
                     let flow = (body.forward * ua + body.across * ub) * (body.halfWidth / Float.pi)
                     want += flow * body.speed * t.streams * 1.6
+                }
+                // Bird drift: each bird's own slowly wandering direction,
+                // so it strays from the group instead of copying it.
+                if t.drift > 0 {
+                    var d = driftDirs[i] + randomUnit() * (2.5 * sqrt(dt))
+                    d = simd_normalize(d + 0.0001)
+                    driftDirs[i] = d
+                    want += d * body.speed * t.drift
                 }
                 flock += (want - v) * t.wanderPull * 2
 
@@ -514,6 +528,16 @@ final class FlockSimulation {
             idx = (idx - 1 + count) % count
         }
         return headingHistory[(historyHead + 1) % count]
+    }
+
+    /// A random vector in [-1, 1]^3 from a cheap xorshift generator (the
+    /// system generator is too slow to call for every bird every frame).
+    private func randomUnit() -> SIMD3<Float> {
+        func next() -> Float {
+            rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17
+            return Float(rng >> 40) / Float(1 << 23) - 1
+        }
+        return SIMD3(next(), next(), next())
     }
 }
 

@@ -44,6 +44,9 @@ struct FlockTuning: Codable, Equatable {
     var densityWaves: Float = 1.0
     /// Lanes of birds streaming past each other inside the flock.
     var streams: Float = 1.0
+    /// Each bird's own slowly wandering drift, so it doesn't just copy the
+    /// group. 0 (off) keeps the flock as tight as before.
+    var drift: Float = 0
 
     // MARK: Gathering into the orb (when Claude talks)
     var orbRadius: Float = 0.38

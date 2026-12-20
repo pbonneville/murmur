@@ -62,6 +62,8 @@ enum SettingsCatalog {
                         help: "Bands of tightly packed birds that roll through the flock, the dark pulses of a real murmuration. 0 turns them off."),
             SettingInfo(key: "streams", label: "Streams", min: 0, max: 2, isInteger: false,
                         help: "Lanes of birds that flow past each other inside the flock, circling slowly while the flock keeps its shape. 0 turns them off."),
+            SettingInfo(key: "drift", label: "Bird drift", min: 0, max: 1.5, isInteger: false,
+                        help: "How much each bird wanders off on its own random path instead of copying the group, so the flock looks looser and less in lockstep. 0 turns it off."),
         ]),
         SettingGroup(title: "Orb", explanation: "How the orb looks and moves while Claude talks.", settings: [
             SettingInfo(key: "gatherStart", label: "Gather starts at", min: 0, max: 0.5, isInteger: false,
