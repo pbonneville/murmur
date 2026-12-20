@@ -12,7 +12,7 @@ struct TuningPanel: View {
                     Spacer()
                     Button("Reset") { settings.reset() }
                 }
-                PresetMenu(settings: settings)
+                PresetMenu(settings: settings, showButtons: true)
 
                 section("Particles")
                 intSlider("Count", \.count, 200...4000, step: 100,
@@ -155,10 +155,59 @@ struct TuningPanel: View {
 /// Pick, save and delete named tuning presets.
 struct PresetMenu: View {
     @Bindable var settings: FlockSettings
+    /// Also show Save and Delete buttons beside the menu (in the panel).
+    var showButtons = false
     @State private var naming = false
     @State private var newName = ""
+    @State private var confirmingDelete: String?
+
+    private var savedPresetName: String? {
+        settings.currentPresetName.flatMap { $0 == "Default" ? nil : $0 }
+    }
+
+    private func startSaving() {
+        newName = savedPresetName ?? ""
+        naming = true
+    }
 
     var body: some View {
+        HStack(spacing: 6) {
+            menu
+            if showButtons {
+                Spacer(minLength: 0)
+                Button("Save…", action: startSaving)
+                    .help("Save every slider as it is now as a named preset")
+                Button {
+                    confirmingDelete = savedPresetName
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .disabled(savedPresetName == nil)
+                .help("Delete the selected preset")
+            }
+        }
+        .alert("Save Preset", isPresented: $naming) {
+            TextField("Name", text: $newName)
+            Button("Save") { settings.savePreset(named: newName) }
+                .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Saves every slider as it is now. Using an existing name replaces that preset.")
+        }
+        .confirmationDialog("Delete the preset \u{201C}\(confirmingDelete ?? "")\u{201D}?",
+                            isPresented: Binding(get: { confirmingDelete != nil },
+                                                 set: { if !$0 { confirmingDelete = nil } })) {
+            Button("Delete", role: .destructive) {
+                if let name = confirmingDelete { settings.deletePreset(named: name) }
+                confirmingDelete = nil
+            }
+            Button("Cancel", role: .cancel) { confirmingDelete = nil }
+        } message: {
+            Text("The sliders stay where they are. This can't be undone.")
+        }
+    }
+
+    private var menu: some View {
         Menu {
             Button("Default") { settings.reset() }
             if !settings.presets.isEmpty {
@@ -168,14 +217,11 @@ struct PresetMenu: View {
                 }
             }
             Divider()
-            Button("Save Current Settings as Preset…") {
-                newName = settings.currentPresetName.flatMap { $0 == "Default" ? nil : $0 } ?? ""
-                naming = true
-            }
+            Button("Save Current Settings as Preset…", action: startSaving)
             if !settings.presets.isEmpty {
                 Menu("Delete Preset") {
                     ForEach(settings.presets) { preset in
-                        Button(preset.name, role: .destructive) { settings.deletePreset(named: preset.name) }
+                        Button(preset.name, role: .destructive) { confirmingDelete = preset.name }
                     }
                 }
             }
@@ -184,13 +230,5 @@ struct PresetMenu: View {
         }
         .fixedSize()
         .help("Switch between saved slider settings, or save the current ones")
-        .alert("Save Preset", isPresented: $naming) {
-            TextField("Name", text: $newName)
-            Button("Save") { settings.savePreset(named: newName) }
-                .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Saves every slider as it is now. Using an existing name replaces that preset.")
-        }
     }
 }
