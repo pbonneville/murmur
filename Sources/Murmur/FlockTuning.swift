@@ -109,6 +109,9 @@ struct FlockTuning: Codable, Equatable {
     /// How far each dot's color strays from the picked color (hue,
     /// saturation, brightness), fixed per dot. 0 is one flat color.
     var colorVariation: Float = 0.5
+    /// A band of extra light rolling through the flock with the density
+    /// waves. 0 is off.
+    var shimmer: Float = 0.5
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.

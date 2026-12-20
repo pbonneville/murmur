@@ -14,6 +14,9 @@ final class FlockSimulation {
     struct Snapshot {
         var positions: [SIMD3<Float>]
         var gather: Float
+        /// Per bird, 0...1: how much the shimmer (a band of light riding the
+        /// density waves) lights it this frame. Empty when there's no shimmer.
+        var glints: [Float] = []
         var level: Float
     }
 
@@ -38,6 +41,8 @@ final class FlockSimulation {
     private var time: Double = 0
     /// Real time, for the voice timing (the orb's hold), which Speed leaves alone.
     private var clock: Double = 0
+    /// The density waves as of the last step, for the shimmer.
+    private var lastWave: (center: SIMD3<Float>, dir: SIMD3<Float>, number: Float, phase: Float)?
 
     // The flock as one body: a shared heading it travels along, the "up" of
     // its sheet (tilted by banking), the direction turns sweep across it,
@@ -91,7 +96,17 @@ final class FlockSimulation {
         let stepDT = min(simDT + (dt - simDT) * gather, 1.0 / 30.0)
         time += Double(stepDT)
         if stepDT > 0 { integrate(dt: stepDT, level: level, t: t) }
-        return Snapshot(positions: positions, gather: gather, level: level)
+        var snap = Snapshot(positions: positions, gather: gather, level: level)
+        // Shimmer: light on the crests of the density waves, fading out as
+        // the flock gathers into the orb.
+        if t.shimmer > 0.001, let w = lastWave {
+            let free = 1 - gather
+            snap.glints = positions.map { p in
+                let s = max(sin(w.number * simd_dot(p - w.center, w.dir) - w.phase), 0)
+                return s * s * s * free
+            }
+        }
+        return snap
     }
 
     // MARK: Setup
@@ -148,6 +163,7 @@ final class FlockSimulation {
         for p in positions { flockCenter += p }
         flockCenter /= Float(max(n, 1))
         let body = steerBody(center: flockCenter, dt: dt, t: t)
+        lastWave = (flockCenter, waveDir, body.waveNumber, body.wavePhase)
 
         // Orb motion: spin that speeds up with the voice, bands spinning at
         // different rates (shear), and waves rippling over the surface.

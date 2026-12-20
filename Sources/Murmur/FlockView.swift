@@ -92,10 +92,12 @@ struct FlockView: View {
 
         // Particles, batched into depth bands: one Path per band is far
         // cheaper than one fill per particle.
-        // One Path per (depth band, shade): each dot keeps its own shade.
+        // One Path per (depth band, shade, shimmer level): each dot keeps its
+        // own shade, and the shimmer lifts it in a few steps.
         let bands = 4
         let shadeCount = shades.count
-        var paths = Array(repeating: Path(), count: bands * shadeCount)
+        let levels = s.glints.isEmpty ? 1 : 4
+        var paths = Array(repeating: Path(), count: bands * shadeCount * levels)
         let baseSize = CGFloat(t.particleSize) * (1 + CGFloat(t.loudSizeBoost) * level * gather)
         for (i, p) in s.positions.enumerated() {
             let depth = cameraZ - p.z
@@ -107,25 +109,32 @@ struct FlockView: View {
             let nearness = min(max((p.z + 1.2) / 2.4, 0), 0.999)
             let band = Int(nearness * Float(bands))
             let shade = shadeCount > 1 ? Int((UInt32(truncatingIfNeeded: i) &* 2_654_435_761) >> 16) % shadeCount : 0
-            paths[band * shadeCount + shade].addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+            let lift = levels > 1 ? min(Int(s.glints[i] * Float(levels)), levels - 1) : 0
+            paths[(band * shadeCount + shade) * levels + lift].addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
         }
         let brightness = Double(t.quietBrightness + (t.loudBrightness - t.quietBrightness) * s.level)
         for band in 0..<bands {
             let near = (Double(band) + 0.5) / Double(bands)
             for shade in 0..<shadeCount {
-                context.fill(paths[band * shadeCount + shade],
-                             with: .color(shades[shade].opacity(brightness * (0.35 + 0.65 * near))))
+                for lift in 0..<levels {
+                    let k = Double(lift) / Double(max(levels - 1, 1)) * Double(t.shimmer)
+                    let base = shades[shade]
+                    let lit = k > 0 ? (base.blended(withFraction: min(0.4 * k, 1), of: .white) ?? base) : base
+                    let alpha = min(brightness * (0.35 + 0.65 * near) * (1 + 0.6 * k), 1)
+                    context.fill(paths[(band * shadeCount + shade) * levels + lift],
+                                 with: .color(Color(nsColor: lit).opacity(alpha)))
+                }
             }
         }
     }
 
     /// The picked color and a few nearby shades (hue, saturation, brightness
     /// nudged by Color variation). With no variation, just the picked color.
-    private static func shades(of t: FlockTuning) -> [Color] {
+    private static func shades(of t: FlockTuning) -> [NSColor] {
         let base = NSColor(srgbRed: CGFloat(t.colorRed), green: CGFloat(t.colorGreen),
                            blue: CGFloat(t.colorBlue), alpha: 1)
         let amount = CGFloat(t.colorVariation)
-        guard amount > 0.001 else { return [Color(nsColor: base)] }
+        guard amount > 0.001 else { return [base] }
         var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         base.getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
         // (hue shift, saturation shift, brightness shift) at full variation.
@@ -136,9 +145,8 @@ struct FlockView: View {
         return offsets.map { o in
             var hue = (h + o.0 * amount).truncatingRemainder(dividingBy: 1)
             if hue < 0 { hue += 1 }
-            let c = NSColor(hue: hue, saturation: min(max(sat + o.1 * amount, 0), 1),
-                            brightness: min(max(b + o.2 * amount, 0), 1), alpha: 1)
-            return Color(nsColor: c)
+            return NSColor(hue: hue, saturation: min(max(sat + o.1 * amount, 0), 1),
+                           brightness: min(max(b + o.2 * amount, 0), 1), alpha: 1)
         }
     }
 }

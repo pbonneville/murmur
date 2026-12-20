@@ -134,6 +134,8 @@ enum SettingsCatalog {
                         help: "Particle color: blue amount (0-1). The panel shows the three as one color picker."),
             SettingInfo(key: "colorVariation", label: "Color variation", min: 0, max: 1, isInteger: false,
                         help: "Gives each dot its own slight shade of the picked color (a little warmer or cooler, lighter or darker), so the flock isn't one flat color. 0 is one color."),
+            SettingInfo(key: "shimmer", label: "Shimmer", min: 0, max: 1.5, isInteger: false,
+                        help: "A band of extra light that rolls through the flock with the density waves, like light catching wings. 0 turns it off."),
         ]),
     ]
 
