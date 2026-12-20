@@ -132,13 +132,9 @@ private final class DialView: NSView {
         let slider = NSSlider(value: value, minValue: info.min, maxValue: info.max,
                               target: self, action: #selector(changed(_:)))
         slider.isContinuous = true
-        if info.isInteger {
-            // Whole steps of 100 (for the dots), so a drag doesn't restart
-            // the flock on every pixel.
-            slider.numberOfTickMarks = Int((info.max - info.min) / 100) + 1
-            slider.allowsTickMarkValuesOnly = true
-            slider.tickMarkPosition = .below
-        }
+        // Whole-number dials (the dots) snap to steps of 100 in changed(),
+        // so a drag doesn't restart the flock on every pixel. No tick marks.
+        step = info.isInteger ? 100 : nil
         slider.controlSize = .small
         slider.frame = NSRect(x: 18, y: 4, width: 204, height: 18)
         addSubview(label)
@@ -148,9 +144,11 @@ private final class DialView: NSView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     private var last: Double?
+    private var step: Double?
 
     @objc private func changed(_ sender: NSSlider) {
-        let v = sender.doubleValue
+        var v = sender.doubleValue
+        if let step { v = (v / step).rounded() * step }
         guard v != last else { return }
         last = v
         onChange(v)

@@ -95,13 +95,11 @@ struct TuningPanel: View {
                                     : String(format: "%.2f", settings.value(info.key)))
                     .monospacedDigit()
             }
-            if info.isInteger {
-                Slider(value: binding(info.key), in: info.min...info.max, step: info.key == "count" ? 100 : 1)
-                    .controlSize(.mini)
-            } else {
-                Slider(value: binding(info.key), in: info.min...info.max)
-                    .controlSize(.mini)
-            }
+            // Whole-number sliders snap in code, not with a SwiftUI step, which
+            // draws a row of tick marks under the slider.
+            Slider(value: binding(info.key, step: info.isInteger ? (info.key == "count" ? 100 : 1) : nil),
+                   in: info.min...info.max)
+                .controlSize(.mini)
             description(info.help)
         }
     }
@@ -129,9 +127,13 @@ struct TuningPanel: View {
         }
     }
 
-    private func binding(_ key: String) -> Binding<Double> {
+    private func binding(_ key: String, step: Double? = nil) -> Binding<Double> {
         Binding(get: { settings.value(key) },
-                set: { settings.set([key: $0]) })
+                set: { v in
+                    guard let step else { settings.set([key: v]); return }
+                    let snapped = (v / step).rounded() * step
+                    if snapped != settings.value(key) { settings.set([key: snapped]) }
+                })
     }
 }
 
