@@ -10,6 +10,8 @@ struct FlockView: View {
     @State private var simulation = FlockSimulation()
     /// The setting a size-guide drag is changing (orbRadius or roamRadius).
     @State private var draggingKey: String?
+    /// Opacity of the size guides, eased toward on or off each frame.
+    @State private var guideFade = GuideFade()
 
     var body: some View {
         TimelineView(.animation) { _ in
@@ -17,11 +19,15 @@ struct FlockView: View {
             // Canvas as a value, so SwiftUI sees new input and redraws.
             let now = CACurrentMediaTime()
             let tuning = settings.tuning
-            let guides = settings.guidesVisible
+            let guideAlpha = guideFade.step(now: now, visible: settings.guidesVisible)
             let snapshot = simulation.step(now: now, level: meter.level(at: now), tuning: tuning)
             Canvas { context, size in
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
-                if guides { Self.drawSizeGuides(tuning: tuning, in: &context, size: size) }
+                if guideAlpha > 0.001 {
+                    var c = context
+                    c.opacity = guideAlpha
+                    Self.drawSizeGuides(tuning: tuning, in: &c, size: size)
+                }
             }
         }
         .overlay {
@@ -67,6 +73,7 @@ struct FlockView: View {
         let scale = ScreenSize.pointsPerUnit
         let cameraZ: Float = 3.2
         let color = Color(red: Double(t.colorRed), green: Double(t.colorGreen), blue: Double(t.colorBlue))
+        let shades = Self.shades(of: t)
         let level = CGFloat(s.level)
         let gather = CGFloat(s.gather)
 
@@ -85,10 +92,12 @@ struct FlockView: View {
 
         // Particles, batched into depth bands: one Path per band is far
         // cheaper than one fill per particle.
+        // One Path per (depth band, shade): each dot keeps its own shade.
         let bands = 4
-        var paths = Array(repeating: Path(), count: bands)
+        let shadeCount = shades.count
+        var paths = Array(repeating: Path(), count: bands * shadeCount)
         let baseSize = CGFloat(t.particleSize) * (1 + CGFloat(t.loudSizeBoost) * level * gather)
-        for p in s.positions {
+        for (i, p) in s.positions.enumerated() {
             let depth = cameraZ - p.z
             guard depth > 0.1 else { continue }
             let perspective = CGFloat(cameraZ / depth)
@@ -97,12 +106,39 @@ struct FlockView: View {
             let r = baseSize * perspective * 0.5
             let nearness = min(max((p.z + 1.2) / 2.4, 0), 0.999)
             let band = Int(nearness * Float(bands))
-            paths[band].addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+            let shade = shadeCount > 1 ? Int((UInt32(truncatingIfNeeded: i) &* 2_654_435_761) >> 16) % shadeCount : 0
+            paths[band * shadeCount + shade].addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
         }
         let brightness = Double(t.quietBrightness + (t.loudBrightness - t.quietBrightness) * s.level)
         for band in 0..<bands {
             let near = (Double(band) + 0.5) / Double(bands)
-            context.fill(paths[band], with: .color(color.opacity(brightness * (0.35 + 0.65 * near))))
+            for shade in 0..<shadeCount {
+                context.fill(paths[band * shadeCount + shade],
+                             with: .color(shades[shade].opacity(brightness * (0.35 + 0.65 * near))))
+            }
+        }
+    }
+
+    /// The picked color and a few nearby shades (hue, saturation, brightness
+    /// nudged by Color variation). With no variation, just the picked color.
+    private static func shades(of t: FlockTuning) -> [Color] {
+        let base = NSColor(srgbRed: CGFloat(t.colorRed), green: CGFloat(t.colorGreen),
+                           blue: CGFloat(t.colorBlue), alpha: 1)
+        let amount = CGFloat(t.colorVariation)
+        guard amount > 0.001 else { return [Color(nsColor: base)] }
+        var h: CGFloat = 0, sat: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        base.getHue(&h, saturation: &sat, brightness: &b, alpha: &a)
+        // (hue shift, saturation shift, brightness shift) at full variation.
+        let offsets: [(CGFloat, CGFloat, CGFloat)] = [
+            (0, 0, 0), (0.05, -0.12, 0.10), (-0.05, 0.10, -0.12), (0.09, 0.05, -0.05),
+            (-0.09, -0.08, 0.08), (0.02, 0.15, 0.12), (-0.03, -0.18, -0.08),
+        ]
+        return offsets.map { o in
+            var hue = (h + o.0 * amount).truncatingRemainder(dividingBy: 1)
+            if hue < 0 { hue += 1 }
+            let c = NSColor(hue: hue, saturation: min(max(sat + o.1 * amount, 0), 1),
+                            brightness: min(max(b + o.2 * amount, 0), 1), alpha: 1)
+            return Color(nsColor: c)
         }
     }
 }
@@ -190,4 +226,22 @@ extension FlockView {
 
 private extension Float {
     var cg: Double { Double(self) }
+}
+
+/// Eases the size guides' opacity toward shown or hidden, so toggling them
+/// (bottom bar, menu or MCP) fades them in and out instead of popping.
+final class GuideFade {
+    private var alpha: Double = 0
+    private var lastTime: Double?
+    private static let duration = 0.35
+
+    func step(now: Double, visible: Bool) -> Double {
+        let dt = min(max(now - (lastTime ?? now), 0), 0.1)
+        lastTime = now
+        let target: Double = visible ? 1 : 0
+        let move = dt / Self.duration
+        alpha = alpha < target ? min(alpha + move, target) : max(alpha - move, target)
+        // Smooth in and out, not linear.
+        return alpha * alpha * (3 - 2 * alpha)
+    }
 }

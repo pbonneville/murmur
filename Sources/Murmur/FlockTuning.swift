@@ -106,6 +106,9 @@ struct FlockTuning: Codable, Equatable {
     var colorRed: Float = 1.0
     var colorGreen: Float = 0.12
     var colorBlue: Float = 0.1
+    /// How far each dot's color strays from the picked color (hue,
+    /// saturation, brightness), fixed per dot. 0 is one flat color.
+    var colorVariation: Float = 0.5
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.
