@@ -91,6 +91,7 @@ final class CaptureController {
     @ObservationIgnored private lazy var capture = AppAudioCapture(meter: meter)
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var workspaceObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var hasRequestedAccess = false
 
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.selectionKey)
@@ -131,6 +132,10 @@ final class CaptureController {
     /// Tear down the current stream and build a new one for the current
     /// selection and the apps running right now.
     private func reconnect(after seconds: Double = 0) {
+        // Without permission there is nothing to reconnect, and trying again
+        // would only re-trigger the system prompt. Wait for the user to grant
+        // it and relaunch.
+        if status == .needsPermission { return }
         retryTask?.cancel()
         retryTask = Task { [weak self] in
             if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
@@ -144,9 +149,14 @@ final class CaptureController {
     private func connect() async {
         if case .capturing = status { return }
 
-        // First launch: this shows the system prompt. Afterwards it just reports.
+        // Ask the system for permission at most once per launch. Asking again
+        // (for example every time a Claude helper process starts) would show
+        // the prompt over and over.
         if !CGPreflightScreenCaptureAccess() {
-            CGRequestScreenCaptureAccess()
+            if !hasRequestedAccess {
+                hasRequestedAccess = true
+                CGRequestScreenCaptureAccess()
+            }
             status = .needsPermission
             return
         }
