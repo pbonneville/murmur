@@ -80,8 +80,13 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the tuning panel, the size guides) and `show_size_guides`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
 
 - **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in this folder and approve the `murmur` server when asked.
-- **Claude Desktop:** add a local server to `claude_desktop_config.json` that bridges to the HTTP endpoint, for example `"murmur": {"command": "npx", "args": ["-y", "mcp-remote", "http://127.0.0.1:7531/mcp"]}`.
+- **Claude Desktop:** install the Murmur extension. Build it with `scripts/make-extension.sh`, then double-click `build/Murmur.mcpb` (or drag it onto Claude Desktop's Settings, Extensions). It's a small bridge in `extension/` with no dependencies that forwards to the endpoint above, stays on this Mac, and opens Murmur in the background if it isn't running. No config files to edit.
+- **Any other MCP client:** connect to `http://127.0.0.1:7531/mcp` over Streamable HTTP, for example `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
 - Moving the orb and shapes (steps 4 and 5) will be added as tools when those steps land.
+
+## Sharing a build
+
+`scripts/release.sh` makes a download others can open without warnings: a universal (Apple silicon and Intel) app signed with a Developer ID certificate, notarized by Apple and stapled, zipped into `build/release/`, next to the Claude Desktop extension. It needs an Apple Developer Program membership for the Developer ID certificate and a `notarytool` keychain profile; the script's header has the one-time setup. It uploads nothing: attaching the files to a GitHub release is a separate step.
 
 ## License
 

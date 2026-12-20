@@ -1,0 +1,55 @@
+{
+  "manifest_version": "0.3",
+  "name": "murmur",
+  "display_name": "Murmur",
+  "version": "0.1.0",
+  "description": "Let Claude play with Murmur's starling murmuration: tune the flock, switch presets, form shapes and more.",
+  "long_description": "Connects Claude to the Murmur app on this Mac, so Claude can read and change everything Murmur can do: the flock's settings and presets, colors, the window and murmur-only mode, and shapes for the flock to form. Murmur must be installed; the extension opens it if it isn't running. Everything stays on this Mac: the extension only talks to Murmur at 127.0.0.1.",
+  "author": {
+    "name": "Paul Bonneville",
+    "url": "https://github.com/pbonneville"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pbonneville/murmur.git"
+  },
+  "homepage": "https://github.com/pbonneville/murmur",
+  "support": "https://github.com/pbonneville/murmur/issues",
+  "license": "MIT",
+  "keywords": ["murmuration", "visualizer", "starlings", "voice"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "MURMUR_PORT": "${user_config.port}",
+        "MURMUR_OPEN_APP": "${user_config.open_app}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "port": {
+      "type": "number",
+      "title": "Murmur's port",
+      "description": "The port Murmur's MCP server listens on, on this Mac only. Leave it at 7531 unless you changed it in Murmur.",
+      "default": 7531,
+      "min": 1024,
+      "max": 65535,
+      "required": false
+    },
+    "open_app": {
+      "type": "boolean",
+      "title": "Open Murmur when needed",
+      "description": "Open the Murmur app in the background if it isn't running when Claude reaches for it.",
+      "default": true,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}
