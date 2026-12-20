@@ -21,7 +21,7 @@ struct FlockTuning: Codable, Equatable {
     var minSpeed: Float = 0.42
     var maxSpeed: Float = 1.0
     /// Soft wall: birds past this distance from center are steered back.
-    var roamRadius: Float = 1.0
+    var roamRadius: Float = 0.75
     var boundaryWeight: Float = 2.5
     /// The flock as a whole follows a slowly wandering point, which gives
     /// the big sweeping motions of a murmuration.
