@@ -28,6 +28,8 @@ enum SettingsCatalog {
                         help: "Left is slow and smooth with gentle, rare turns. Right is fast and restless with sharp turns and strong waves. Sets Min and Max speed, Wander speed, Turn wave, Density waves, Shape morph and Streams."),
             SettingInfo(key: "looseness", label: "Tight to Loose", min: 0, max: 1, isInteger: false,
                         help: "Left moves as one tight body that turns together. Right lets each bird drift its own way in a looser, wider flock. Sets Alignment, Wander pull, Bird drift, Edge tightness and Body size."),
+            SettingInfo(key: "timeScale", label: "Speed", min: 0.1, max: 2, isInteger: false,
+                        help: "Plays the whole flock slower or faster, doing exactly what it's doing: 1 is normal, 0.5 is half speed, 2 is double. Leaves the other sliders alone, and the orb still answers the voice right away."),
         ]),
         SettingGroup(title: "Flock", explanation: "How the dots move while Claude is quiet: the murmuration.", settings: [
             SettingInfo(key: "separationWeight", label: "Separation", min: 0, max: 8, isInteger: false,

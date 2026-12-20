@@ -34,7 +34,10 @@ final class FlockSimulation {
     /// level jumps above it (louder syllables).
     private var slowLevel: Float = 0
     private var lastTime: Double?
+    /// Simulation time: runs at Speed × real time, drives all the motion.
     private var time: Double = 0
+    /// Real time, for the voice timing (the orb's hold), which Speed leaves alone.
+    private var clock: Double = 0
 
     // The flock as one body: a shared heading it travels along, the "up" of
     // its sheet (tilted by banking), the direction turns sweep across it,
@@ -62,14 +65,17 @@ final class FlockSimulation {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
         let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 30.0))
         lastTime = now
-        time += Double(dt)
+        clock += Double(dt)
+        // Speed scales the flock's motion only. Gathering into the orb stays
+        // on real time so the orb still answers the voice at once.
+        let simDT = dt * min(max(t.timeScale, 0.05), 3)
 
         // Smooth the gather amount separately from loudness so the flock
         // commits to "orb" or "murmuration" instead of flickering.
         var target = smoothstep(t.gatherStart, t.gatherFull, level)
-        if level > t.gatherStart { lastVoiceTime = time }
+        if level > t.gatherStart { lastVoiceTime = clock }
         // Hold the orb together through short pauses between words.
-        if time - lastVoiceTime < Double(t.gatherHold) { target = max(target, gather) }
+        if clock - lastVoiceTime < Double(t.gatherHold) { target = max(target, gather) }
         if target > gather {
             // Snap in: fast exponential approach.
             gather += (target - gather) * (1 - exp(-dt / max(t.gatherAttack, 0.01)))
@@ -80,7 +86,11 @@ final class FlockSimulation {
             gather = max(target, gather - dt / max(t.gatherRelease, 0.05))
         }
 
-        if dt > 0 { integrate(dt: dt, level: level, t: t) }
+        // Blend toward real time as the flock gathers, so the orb snaps in,
+        // spins and ripples at its normal pace whatever the Speed.
+        let stepDT = min(simDT + (dt - simDT) * gather, 1.0 / 30.0)
+        time += Double(stepDT)
+        if stepDT > 0 { integrate(dt: stepDT, level: level, t: t) }
         return Snapshot(positions: positions, gather: gather, level: level)
     }
 

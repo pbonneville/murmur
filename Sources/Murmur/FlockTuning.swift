@@ -53,6 +53,9 @@ struct FlockTuning: Codable, Equatable {
     var chaos: Float = 0.5
     /// 0 tight (moves as one body) ... 1 loose (birds go their own way).
     var looseness: Float = 0.5
+    /// How fast the flock moves, as a multiple of normal: same motion and
+    /// shape, just slower or faster. 1 is normal.
+    var timeScale: Float = 1.0
 
     // MARK: Gathering into the orb (when Claude talks)
     var orbRadius: Float = 0.38
