@@ -36,13 +36,20 @@ struct FlockView: View {
             if settings.guidesVisible {
                 GeometryReader { geo in
                     // Only the rings catch the mouse, so elsewhere a drag
-                    // still moves the murmur-only window.
+                    // still moves the window.
+                    let frame = geo.frame(in: .global)
+                    let _ = GuideHitArea.update(center: CGPoint(x: frame.midX, y: frame.midY),
+                                                radii: [settings.tuning.orbRadius, settings.tuning.orbMaxRadius,
+                                                        settings.tuning.roamRadius].map { ScreenSize.diameter(radius: $0) / 2 })
                     Color.clear
                         .contentShape(GuideRings(diameters: [settings.tuning.orbRadius, settings.tuning.orbMaxRadius,
                                                              settings.tuning.roamRadius].map { ScreenSize.diameter(radius: $0) }))
                         .gesture(guideDrag(size: geo.size))
                 }
             }
+        }
+        .onChange(of: settings.guidesVisible) { _, visible in
+            if !visible { GuideHitArea.clear() }
         }
     }
 
@@ -270,5 +277,29 @@ private struct GuideRings: Shape {
             path.addPath(circle.strokedPath(StrokeStyle(lineWidth: 36)))
         }
         return path
+    }
+}
+
+/// Where the size-guide rings are, in window coordinates (top-left origin),
+/// so the window can tell a ring drag from a window drag: a mouse-down on a
+/// ring must not move the window.
+@MainActor
+enum GuideHitArea {
+    private(set) static var center: CGPoint?
+    private(set) static var radii: [CGFloat] = []
+    /// How close to a ring counts as on it (matches the drag pick-up).
+    static let band: CGFloat = 18
+
+    static func update(center: CGPoint, radii: [CGFloat]) {
+        self.center = center
+        self.radii = radii
+    }
+
+    static func clear() { center = nil }
+
+    static func contains(_ point: CGPoint) -> Bool {
+        guard let center else { return false }
+        let d = hypot(point.x - center.x, point.y - center.y)
+        return radii.contains { abs($0 - d) < band }
     }
 }

@@ -144,6 +144,20 @@ final class MurmurWindow: NSWindow {
     // A borderless window can't take key focus by default; it needs to, so
     // Esc reaches it.
     override var canBecomeKey: Bool { true }
+
+    private var dragsByBackground = true
+
+    // A mouse-down on a size-guide ring resizes the ring, so for that click
+    // the window must not move by its background.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, let content = contentView {
+            let p = event.locationInWindow
+            let topLeft = CGPoint(x: p.x, y: content.bounds.height - p.y)
+            isMovableByWindowBackground = !GuideHitArea.contains(topLeft) && dragsByBackground
+        }
+        super.sendEvent(event)
+        if event.type == .leftMouseUp { isMovableByWindowBackground = dragsByBackground }
+    }
     override var canBecomeMain: Bool { true }
 
     func setMurmurOnly(_ on: Bool) {
@@ -158,6 +172,7 @@ final class MurmurWindow: NSWindow {
             backgroundColor = .clear
             hasShadow = false
             level = .floating
+            dragsByBackground = true
             isMovableByWindowBackground = true
             collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
         } else {
@@ -165,6 +180,7 @@ final class MurmurWindow: NSWindow {
             applyNormalBackground()
             hasShadow = true
             level = .normal
+            dragsByBackground = true
             isMovableByWindowBackground = true
             collectionBehavior.remove([.canJoinAllSpaces, .fullScreenAuxiliary])
             title = "Murmur"
