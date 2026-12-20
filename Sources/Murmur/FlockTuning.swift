@@ -18,15 +18,15 @@ struct FlockTuning: Codable, Equatable {
     var separationWeight: Float = 3.0
     var alignmentWeight: Float = 1.4
     var cohesionWeight: Float = 0.9
-    var minSpeed: Float = 0.30
-    var maxSpeed: Float = 0.75
+    var minSpeed: Float = 0.42
+    var maxSpeed: Float = 1.0
     /// Soft wall: birds past this distance from center are steered back.
     var roamRadius: Float = 1.0
     var boundaryWeight: Float = 2.5
     /// The flock as a whole follows a slowly wandering point, which gives
     /// the big sweeping motions of a murmuration.
     var wanderPull: Float = 0.5
-    var wanderSpeed: Float = 0.08
+    var wanderSpeed: Float = 0.11
 
     // MARK: Gathering into the orb (when Claude talks)
     var orbRadius: Float = 0.38
