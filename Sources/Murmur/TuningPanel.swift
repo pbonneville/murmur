@@ -119,16 +119,22 @@ struct TuningPanel: View {
     }
 
     private func section(_ title: String, _ explanation: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title.uppercased())
+                .font(.system(size: 15, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(Color(red: 0.95, green: 0.62, blue: 0.45))
             Text(explanation)
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Divider()
         }
-        .padding(.top, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .padding(.top, 18)
+        .padding(.bottom, 4)
     }
 
     private func slider(_ label: String, _ key: WritableKeyPath<FlockTuning, Float>, _ range: ClosedRange<Float>, _ help: String) -> some View {
