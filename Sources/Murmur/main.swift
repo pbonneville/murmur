@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let controller = CaptureController()
     private let flockSettings = FlockSettings()
     private var mcp: MurmurMCP?
+    private var mainMenu: MainMenu?
     private var mcpServer: MCPServer?
     /// Target state for later steps (shapes, MCP commands). Unused in step 1.
     private let scene = OrbScene()
@@ -56,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return event
         }
+
+        let menu = MainMenu(settings: flockSettings, capture: controller)
+        menu.install()
+        mainMenu = menu
 
         NSApp.activate()
         controller.start()
