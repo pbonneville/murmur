@@ -13,7 +13,7 @@ enum TuningTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// Live sliders for `FlockTuning`, one section per tab. Changes apply
+/// The tuning window's content: live sliders for `FlockTuning`, one section per tab. Changes apply
 /// immediately and are saved.
 struct TuningPanel: View {
     @Bindable var settings: FlockSettings
@@ -24,13 +24,11 @@ struct TuningPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             // Always in view: presets, the tabs and the open tab's description.
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Tuning").font(.headline)
-                    Spacer()
+                HStack(spacing: 6) {
+                    PresetMenu(settings: settings, showButtons: true)
                     Button("Reset") { settings.reset() }
                         .help("Put every slider, in all tabs, back to the defaults")
                 }
-                PresetMenu(settings: settings, showButtons: true)
                 tabs
                 Text(settings.tuningTab.explanation)
                     .font(.system(size: 11))
@@ -50,8 +48,8 @@ struct TuningPanel: View {
             // A fresh scroll view per tab, so each one opens at its top.
             .id(settings.tuningTab)
         }
-        .frame(width: 290)
-        .background(.ultraThinMaterial)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, .dark)
         .font(.caption)
     }
 

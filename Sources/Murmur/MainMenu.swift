@@ -99,7 +99,7 @@ final class MainMenu: NSObject {
             viewMenu.addItem(item("Clear Shape (\(shape))", key: "", action: #selector(clearShape)))
             viewMenu.addItem(.separator())
         }
-        let panel = item("Tuning Panel", key: "t", action: #selector(togglePanel))
+        let panel = item("Tuning", key: "t", action: #selector(togglePanel))
         panel.state = settings.showTuningPanel ? .on : .off
         viewMenu.addItem(panel)
     }

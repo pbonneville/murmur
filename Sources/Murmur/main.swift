@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mcp: MurmurMCP?
     private var mainMenu: MainMenu?
     private var statusMenu: StatusMenu?
+    private var tuningWindow: TuningWindow?
     private var mcpServer: MCPServer?
     /// Target state for later steps (shapes, MCP commands). Unused in step 1.
     private let scene = OrbScene()
@@ -34,8 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.frosted = flockSettings.frostedGlass
         window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
-        // Don't let SwiftUI resize the window to fit its content (opening the
-        // tuning panel, a relaunch): the window keeps the size Paul gave it.
+        // Don't let SwiftUI resize the window to fit its content (a
+        // relaunch, say): the window keeps the size Paul gave it.
         hosting.sizingOptions = []
         window.contentView = hosting
         // Reopen at the last size and position. The frame is saved on every
@@ -61,11 +62,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
         flockSettings.onFrostedGlassChange = { [weak window] on in window?.frosted = on }
-        window.panelOpen = flockSettings.showTuningPanel
-        flockSettings.onTuningPanelChange = { [weak window] open in window?.panelOpen = open }
-        // Esc leaves murmur-only mode.
+        let tuning = TuningWindow(settings: flockSettings, mainWindow: { [weak window] in window })
+        flockSettings.onTuningPanelChange = { [weak tuning] open in tuning?.setOpen(open) }
+        tuningWindow = tuning
+        if flockSettings.showTuningPanel { tuning.setOpen(true) }
+        // Esc leaves murmur-only mode (in the tuning window it closes that).
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53, let settings = self?.flockSettings, settings.murmurOnly {
+            if event.keyCode == 53, event.window == nil || event.window is MurmurWindow, let settings = self?.flockSettings, settings.murmurOnly {
                 settings.murmurOnly = false
                 return nil
             }
@@ -86,7 +89,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Lets Claude change settings and presets mid-conversation (localhost only).
     private func startMCPServer() {
-        let mcp = MurmurMCP(settings: flockSettings, capture: controller, window: { [weak self] in self?.window })
+        let mcp = MurmurMCP(settings: flockSettings, capture: controller, window: { [weak self] in self?.window },
+                            tuningWindow: { [weak self] in self?.tuningWindow?.window })
         let saved = UserDefaults.standard.integer(forKey: "mcpPort")
         let port = (1...65535).contains(saved) ? UInt16(saved) : MCPServer.defaultPort
         do {
@@ -117,21 +121,8 @@ final class MurmurWindow: NSWindow {
     /// top right fit with room for the flock below them. Fixed here because
     /// the SwiftUI hosting view resets a plain minSize to zero.
     static let minimum = NSSize(width: 360, height: 360)
-    /// Width of the tuning panel while it's open, added to the minimum so the
-    /// controls never get squeezed off the flock area.
-    static let panelWidth: CGFloat = 291
-    var panelOpen = false {
-        didSet {
-            guard panelOpen, !isMurmurOnly, frame.width < minSize.width else { return }
-            // Grow to the right to make room for the panel.
-            var f = frame
-            f.size.width = minSize.width
-            setFrame(f, display: true, animate: false)
-        }
-    }
     override var minSize: NSSize {
-        get { NSSize(width: Self.minimum.width + (panelOpen && !isMurmurOnly ? Self.panelWidth : 0),
-                     height: Self.minimum.height) }
+        get { Self.minimum }
         set {}
     }
     /// Whether the normal window is see-through frosted glass.
@@ -176,8 +167,8 @@ final class MurmurWindow: NSWindow {
         }
         var target = frameRect(forContentRect: content)
         if !on {
-            // Back to the normal window: at least its minimum size (the
-            // panel may be open again), and fully on the visible screen.
+            // Back to the normal window: at least its minimum size, and
+            // fully on the visible screen.
             target.size.width = max(target.width, minSize.width)
             target.size.height = max(target.height, minSize.height)
             target = Self.fit(target, on: screen ?? NSScreen.main)

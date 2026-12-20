@@ -166,11 +166,33 @@ final class MurmurMCP {
     private let settings: FlockSettings
     private let capture: CaptureController
     private let window: () -> NSWindow?
+    private let tuningWindow: () -> NSWindow?
 
-    init(settings: FlockSettings, capture: CaptureController, window: @escaping () -> NSWindow?) {
+    init(settings: FlockSettings, capture: CaptureController, window: @escaping () -> NSWindow?,
+         tuningWindow: @escaping () -> NSWindow?) {
         self.settings = settings
         self.capture = capture
         self.window = window
+        self.tuningWindow = tuningWindow
+    }
+
+    /// Moves or resizes a window from any subset of x, y, width and height.
+    private func setFrame(of w: NSWindow, _ f: [String: Any]) {
+        var frame = w.frame
+        if let v = (f["width"] as? NSNumber)?.doubleValue { frame.size.width = max(v, w.minSize.width) }
+        if var v = (f["height"] as? NSNumber)?.doubleValue {
+            v = max(v, w.minSize.height)
+            frame.origin.y += frame.size.height - v  // keep the top edge put
+            frame.size.height = v
+        }
+        if let v = (f["x"] as? NSNumber)?.doubleValue { frame.origin.x = v }
+        if let v = (f["y"] as? NSNumber)?.doubleValue { frame.origin.y = v }
+        w.setFrame(frame, display: true, animate: false)
+    }
+
+    private func frameReport(_ w: NSWindow?) -> [String: Int] {
+        guard let f = w?.frame else { return [:] }
+        return ["x": Int(f.minX), "y": Int(f.minY), "width": Int(f.width), "height": Int(f.height)]
     }
 
     func handle(_ body: Data) -> Data? {
@@ -294,19 +316,9 @@ final class MurmurMCP {
                         if on { NSApp.activate(); w.makeKeyAndOrderFront(nil) } else { w.orderOut(nil) }
                         changed.append(key)
                     } else { bad.append(key) }
-                case "window":
-                    if let w = window(), let f = value as? [String: Any] {
-                        var frame = w.frame
-                        if let v = (f["width"] as? NSNumber)?.doubleValue { frame.size.width = max(v, w.minSize.width) }
-                        if var v = (f["height"] as? NSNumber)?.doubleValue {
-                            v = max(v, w.minSize.height)
-                            frame.origin.y += frame.size.height - v  // keep the top edge put
-                            frame.size.height = v
-                        }
-                        if let v = (f["x"] as? NSNumber)?.doubleValue { frame.origin.x = v }
-                        if let v = (f["y"] as? NSNumber)?.doubleValue { frame.origin.y = v }
-                        w.setFrame(frame, display: true, animate: false)
-                        changed.append(key)
+                case "window", "tuningWindow":
+                    if let w = key == "window" ? window() : tuningWindow(), let f = value as? [String: Any] {
+                        setFrame(of: w, f); changed.append(key)
                     } else { bad.append(key) }
                 default:
                     bad.append(key)
@@ -401,10 +413,8 @@ final class MurmurMCP {
             "micStatus": MicListener.shared.status.rawValue
                 + (MicListener.shared.detail.isEmpty ? "" : ": " + MicListener.shared.detail),
             "shape": settings.shapeName ?? "",
-            "window": window().map { w -> [String: Int] in
-                let f = w.frame
-                return ["x": Int(f.minX), "y": Int(f.minY), "width": Int(f.width), "height": Int(f.height)]
-            } ?? [:],
+            "window": frameReport(window()),
+            "tuningWindow": frameReport(tuningWindow()),
             "status": status,
             "voiceLevel": Int((capture.meter.level(at: CACurrentMediaTime()) * 100).rounded()),
         ]
@@ -433,17 +443,17 @@ final class MurmurMCP {
         Murmur is the particle visual on Paul's screen that reacts to Claude's voice: \
         a starling-like murmuration while Claude is quiet, gathering into a glowing, \
         wavy orb while Claude talks. These tools read and change every setting in its \
-        tuning panel and manage presets; changes show live and are saved. Call \
+        tuning window and manage presets; changes show live and are saved. Call \
         get_settings first to see keys, ranges and what each one does. Values are \
         clamped to each slider's range. get_app_options / set_app_options cover the \
-        rest of the app (which Claude app to follow, the size guides, the tuning panel). \
+        rest of the app (which Claude app to follow, the size guides, the tuning window). \
         Moving the orb around the screen and turning it into shapes are not available yet.
         """
 
     private static let tools: [[String: Any]] = [
         [
             "name": "get_settings",
-            "description": "Every Murmur setting, grouped as in the tuning panel (Flock, Orb, Timing, Look), with its key, current value, range and a plain description. Also the current preset name (\"Custom\" if changed since).",
+            "description": "Every Murmur setting, grouped as in the tuning window's tabs (Feel, Flock, Orb, Timing, Look, Listening), with its key, current value, range and a plain description. Also the current preset name (\"Custom\" if changed since).",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
@@ -468,12 +478,12 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the capture status, the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), tuningTab (which of the panel's tabs is open), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (open or close the tuning window, which holds every slider), tuningTab (which of its tabs is open), tuningWindow (its place and size, like window), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -489,6 +499,11 @@ final class MurmurMCP {
                     "micInput": ["type": "string"],
                     "shape": ["type": "string"],
                     "window": [
+                        "type": "object",
+                        "properties": ["x": ["type": "number"], "y": ["type": "number"],
+                                       "width": ["type": "number"], "height": ["type": "number"]],
+                    ],
+                    "tuningWindow": [
                         "type": "object",
                         "properties": ["x": ["type": "number"], "y": ["type": "number"],
                                        "width": ["type": "number"], "height": ["type": "number"]],

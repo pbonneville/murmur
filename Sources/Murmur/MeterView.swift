@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Main window content: the visual (step 3: the particle
-/// flock), the tuning panel, and status / permission messages.
+/// flock), and status / permission messages.
 struct MeterView: View {
     let controller: CaptureController
     let flockSettings: FlockSettings
@@ -25,16 +25,9 @@ struct MeterView: View {
     }
 
     private var normal: some View {
-        HStack(spacing: 0) {
-            // Fill the window in every state, so the glass behind does too.
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if flockSettings.showTuningPanel {
-                Divider()
-                TuningPanel(settings: flockSettings)
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: flockSettings.showTuningPanel)
+        // Fill the window in every state, so the glass behind does too.
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The title bar is hidden, so use its space too: the flock and the
         // controls reach the top edge (the window buttons float over it).
         .ignoresSafeArea(edges: .top)
@@ -133,8 +126,8 @@ extension MeterView {
                           help: "Show or hide the size guides (drag a ring to resize)") {
                 flockSettings.showSizeGuides.toggle()
             }
-            ControlButton(symbol: "slider.horizontal.3", help: "Show or hide the tuning sliders") {
-                withAnimation(.easeOut(duration: 0.2)) { flockSettings.showTuningPanel.toggle() }
+            ControlButton(symbol: "slider.horizontal.3", help: "Open or close the tuning window") {
+                flockSettings.showTuningPanel.toggle()
             }
         }
         .fixedSize()

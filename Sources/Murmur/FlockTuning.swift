@@ -251,7 +251,7 @@ final class FlockSettings {
         UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
 
-    /// Whether the tuning panel is open beside the visual.
+    /// Whether the tuning window is open. Saved, so it reopens at launch.
     var showTuningPanel: Bool = UserDefaults.standard.bool(forKey: "showTuningPanel") {
         didSet {
             UserDefaults.standard.set(showTuningPanel, forKey: "showTuningPanel")
@@ -285,7 +285,7 @@ final class FlockSettings {
         }
     }
     @ObservationIgnored var onFrostedGlassChange: ((Bool) -> Void)?
-    /// The app delegate widens the window if needed when the panel opens.
+    /// The app delegate opens and closes the tuning window.
     @ObservationIgnored var onTuningPanelChange: ((Bool) -> Void)?
 
     /// How much the frosted glass blurs what's behind the window: 0 is

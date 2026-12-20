@@ -46,20 +46,20 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     /// Rebuilt each time it opens, so it always shows the current state.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let visible = window()?.isVisible ?? false
-        // In murmur-only mode the flock is the window, so there's nothing
-        // separate to hide; Show stays for when the window has been hidden.
-        if !visible {
-            menu.addItem(action("Show Murmur Window", #selector(toggleWindow)))
-        } else if !settings.murmurOnly {
-            menu.addItem(action("Hide Murmur Window", #selector(toggleWindow)))
+        // The icon only shows in murmur-only mode, so this is the way back
+        // to the normal window, not a switch.
+        menu.addItem(action("Open Murmur Window", #selector(openWindow)))
+        // The flock can be hidden over MCP; offer it back without leaving.
+        if window()?.isVisible == false {
+            menu.addItem(action("Show Flock", #selector(showFlock)))
         }
-        let murmur = action("Murmur-Only", #selector(toggleMurmurOnly))
-        murmur.state = settings.murmurOnly ? .on : .off
-        menu.addItem(murmur)
+        menu.addItem(.separator())
         let guides = action("Size Guides", #selector(toggleGuides))
         guides.state = settings.showSizeGuides ? .on : .off
         menu.addItem(guides)
+        let tuning = action("Tuning", #selector(toggleTuning))
+        tuning.state = settings.showTuningPanel ? .on : .off
+        menu.addItem(tuning)
 
         menu.addItem(.separator())
         menu.addItem(header("Presets"))
@@ -101,21 +101,17 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         return it
     }
 
-    @objc private func toggleWindow() {
-        guard let w = window() else { return }
-        if w.isVisible {
-            w.orderOut(nil)
-        } else {
-            NSApp.activate()
-            w.makeKeyAndOrderFront(nil)
-        }
+    @objc private func openWindow() {
+        settings.murmurOnly = false
+        showFlock()
     }
 
-    @objc private func toggleMurmurOnly() {
-        settings.murmurOnly.toggle()
-        if let w = window(), !w.isVisible { NSApp.activate(); w.makeKeyAndOrderFront(nil) }
+    @objc private func showFlock() {
+        NSApp.activate()
+        window()?.makeKeyAndOrderFront(nil)
     }
 
+    @objc private func toggleTuning() { settings.showTuningPanel.toggle() }
     @objc private func toggleGuides() { settings.showSizeGuides.toggle() }
     @objc private func applyDefault() { settings.reset() }
 
