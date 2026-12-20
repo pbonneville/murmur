@@ -3,6 +3,7 @@ import SwiftUI
 /// Live sliders for `FlockTuning`. Changes apply immediately and are saved.
 struct TuningPanel: View {
     @Bindable var settings: FlockSettings
+    @AppStorage("advancedOpen") private var advancedOpen = false
 
     var body: some View {
         ScrollView {
@@ -14,17 +15,20 @@ struct TuningPanel: View {
                 }
                 PresetMenu(settings: settings, showButtons: true)
 
-                ForEach(SettingsCatalog.groups) { group in
-                    section(group.title, group.explanation)
-                    ForEach(group.settings) { info in
-                        // The color's red, green and blue are one color well.
-                        if info.key == "colorRed" {
-                            colorWell
-                        } else if !Self.colorKeys.contains(info.key) {
-                            settingSlider(info)
-                        }
-                    }
+                // The Feel dials up top; every individual slider under Advanced.
+                if let feel = SettingsCatalog.groups.first {
+                    section(feel.title, feel.explanation)
+                    ForEach(feel.settings) { settingSlider($0) }
                 }
+                DisclosureGroup(isExpanded: $advancedOpen) {
+                    advanced
+                } label: {
+                    Text("ADVANCED")
+                        .font(.system(size: 15, weight: .bold))
+                        .tracking(1.2)
+                        .foregroundStyle(Color(red: 0.95, green: 0.62, blue: 0.45))
+                }
+                .padding(.top, 18)
 
                 section("Developer", "Aids for setting things up. Not saved in presets, and never shown in the murmur-only mode.")
                 Toggle("Show size guides", isOn: $settings.showSizeGuides)
@@ -36,6 +40,23 @@ struct TuningPanel: View {
         .frame(width: 290)
         .background(.ultraThinMaterial)
         .font(.caption)
+    }
+
+    /// Every individual slider, grouped as before.
+    private var advanced: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(SettingsCatalog.groups.dropFirst()) { group in
+                section(group.title, group.explanation)
+                ForEach(group.settings) { info in
+                    // The color's red, green and blue are one color well.
+                    if info.key == "colorRed" {
+                        colorWell
+                    } else if !Self.colorKeys.contains(info.key) {
+                        settingSlider(info)
+                    }
+                }
+            }
+        }
     }
 
     private func description(_ text: String) -> some View {

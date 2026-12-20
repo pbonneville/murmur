@@ -23,6 +23,12 @@ struct SettingGroup: Sendable, Identifiable {
 
 enum SettingsCatalog {
     static let groups: [SettingGroup] = [
+        SettingGroup(title: "Feel", explanation: "Two big dials. Each moves a set of the sliders under Advanced together, in a blend that works, so you tune the feel instead of the physics.", settings: [
+            SettingInfo(key: "chaos", label: "Calm to Chaotic", min: 0, max: 1, isInteger: false,
+                        help: "Left is slow and smooth with gentle, rare turns. Right is fast and restless with sharp turns and strong waves. Sets Min and Max speed, Wander speed, Turn wave, Density waves, Shape morph and Streams."),
+            SettingInfo(key: "looseness", label: "Tight to Loose", min: 0, max: 1, isInteger: false,
+                        help: "Left moves as one tight body that turns together. Right lets each bird drift its own way in a looser, wider flock. Sets Alignment, Wander pull, Bird drift, Edge tightness and Body size."),
+        ]),
         SettingGroup(title: "Flock", explanation: "How the dots move while Claude is quiet: the murmuration.", settings: [
             SettingInfo(key: "separationWeight", label: "Separation", min: 0, max: 8, isInteger: false,
                         help: "How hard birds push away from neighbors that get too close. Higher spreads the flock out."),
@@ -129,4 +135,17 @@ enum SettingsCatalog {
 
     static let all: [SettingInfo] = groups.flatMap(\.settings)
     static func info(_ key: String) -> SettingInfo? { all.first { $0.key == key } }
+
+    /// The Feel dials: what each sets, from its 0 end to its 1 end.
+    static let macros: [String: [(key: String, at0: Double, at1: Double)]] = [
+        "chaos": [
+            ("minSpeed", 0.02, 0.35), ("maxSpeed", 0.15, 0.9), ("wanderSpeed", 0.02, 0.2),
+            ("turnWave", 1.4, 0.4), ("densityWaves", 0.5, 1.3), ("shapeMorph", 0.5, 1.3),
+            ("streams", 0.6, 1.6),
+        ],
+        "looseness": [
+            ("alignmentWeight", 3.0, 0.4), ("wanderPull", 1.2, 0.2), ("drift", 0, 1.3),
+            ("edgeTightness", 4.0, 0.8), ("bodySize", 0.65, 0.95),
+        ],
+    ]
 }

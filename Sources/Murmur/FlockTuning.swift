@@ -48,6 +48,12 @@ struct FlockTuning: Codable, Equatable {
     /// group. 0 (off) keeps the flock as tight as before.
     var drift: Float = 0
 
+    // MARK: Feel (the two big dials; each sets a blend of the sliders above)
+    /// 0 calm (slow, smooth, rare turns) ... 1 chaotic (fast, restless).
+    var chaos: Float = 0.5
+    /// 0 tight (moves as one body) ... 1 loose (birds go their own way).
+    var looseness: Float = 0.5
+
     // MARK: Gathering into the orb (when Claude talks)
     var orbRadius: Float = 0.38
     /// Loudness (0...1) where gathering starts and where it is complete.
@@ -271,6 +277,17 @@ final class FlockSettings {
         guard let data = try? JSONEncoder().encode(tuning),
               var dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return Array(updates.keys) }
+        // Feel dials first, so a slider set in the same call wins over the
+        // dial's blend for that one slider.
+        for (dial, targets) in SettingsCatalog.macros {
+            guard let raw = updates[dial], raw.isFinite else { continue }
+            let x = Swift.min(Swift.max(raw, 0), 1)
+            for t in targets {
+                let info = SettingsCatalog.info(t.key)
+                let v = t.at0 + (t.at1 - t.at0) * x
+                dict[t.key] = Swift.min(Swift.max(v, info?.min ?? v), info?.max ?? v)
+            }
+        }
         for (key, raw) in updates {
             guard let info = SettingsCatalog.info(key), raw.isFinite else { unknown.append(key); continue }
             let v = Swift.min(Swift.max(raw, info.min), info.max)
