@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
         flockSettings.onFrostedGlassChange = { [weak window] on in window?.frosted = on }
+        window.panelOpen = flockSettings.showTuningPanel
+        flockSettings.onTuningPanelChange = { [weak window] open in window?.panelOpen = open }
         // Esc leaves murmur-only mode.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53, let settings = self?.flockSettings, settings.murmurOnly {
@@ -109,8 +111,21 @@ final class MurmurWindow: NSWindow {
     /// top right fit with room for the flock below them. Fixed here because
     /// the SwiftUI hosting view resets a plain minSize to zero.
     static let minimum = NSSize(width: 360, height: 320)
+    /// Width of the tuning panel while it's open, added to the minimum so the
+    /// controls never get squeezed off the flock area.
+    static let panelWidth: CGFloat = 291
+    var panelOpen = false {
+        didSet {
+            guard panelOpen, !isMurmurOnly, frame.width < minSize.width else { return }
+            // Grow to the right to make room for the panel.
+            var f = frame
+            f.size.width = minSize.width
+            setFrame(f, display: true, animate: false)
+        }
+    }
     override var minSize: NSSize {
-        get { Self.minimum }
+        get { NSSize(width: Self.minimum.width + (panelOpen && !isMurmurOnly ? Self.panelWidth : 0),
+                     height: Self.minimum.height) }
         set {}
     }
     /// Whether the normal window is see-through frosted glass.

@@ -35,7 +35,10 @@ struct MeterView: View {
                 // Frosted glass: what's behind the window shows through,
                 // blurred, under a dark tint so the flock stays readable.
                 ZStack {
+                    // Fading the system blur lets some of the sharp view
+                    // behind show through, so less blur reads as clearer glass.
                     FrostedGlass()
+                        .opacity(flockSettings.glassBlur)
                     Color.black.opacity(0.35)
                 }
                 .ignoresSafeArea()
@@ -97,6 +100,8 @@ extension MeterView {
             PresetMenu(settings: flockSettings)
                 .menuStyle(.borderlessButton)
                 .font(.system(size: 13))
+                .fixedSize()
+                .frame(maxWidth: 160, alignment: .trailing)
                 .padding(.trailing, 6)
             ControlButton(symbol: "bird",
                           help: "Murmur-only: just the flock, floating over other windows. Press Esc to come back.") {
@@ -110,6 +115,7 @@ extension MeterView {
                 withAnimation(.easeOut(duration: 0.2)) { flockSettings.showTuningPanel.toggle() }
             }
         }
+        .fixedSize()
         .foregroundStyle(.white.opacity(0.4))
         .tint(.white.opacity(0.4))
     }

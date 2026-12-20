@@ -268,6 +268,8 @@ final class MurmurMCP {
                     } else if let name = value as? String, settings.formShape(symbol: name) {
                         changed.append(key)
                     } else { bad.append(key) }
+                case "glassBlur":
+                    if let v = (value as? NSNumber)?.doubleValue { settings.glassBlur = min(max(v, 0), 1); changed.append(key) } else { bad.append(key) }
                 case "frostedGlass":
                     if let on = value as? Bool { settings.frostedGlass = on; changed.append(key) } else { bad.append(key) }
                 case "windowVisible":
@@ -373,6 +375,7 @@ final class MurmurMCP {
             "murmurOnly": settings.murmurOnly,
             "windowVisible": window()?.isVisible ?? false,
             "frostedGlass": settings.frostedGlass,
+            "glassBlur": settings.glassBlur,
             "shape": settings.shapeName ?? "",
             "window": window().map { w -> [String: Int] in
                 let f = w.frame
@@ -446,7 +449,7 @@ final class MurmurMCP {
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -456,6 +459,7 @@ final class MurmurMCP {
                     "murmurOnly": ["type": "boolean"],
                     "windowVisible": ["type": "boolean"],
                     "frostedGlass": ["type": "boolean"],
+                    "glassBlur": ["type": "number", "minimum": 0, "maximum": 1],
                     "shape": ["type": "string"],
                     "window": [
                         "type": "object",

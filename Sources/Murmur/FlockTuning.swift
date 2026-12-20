@@ -247,7 +247,10 @@ final class FlockSettings {
 
     /// Whether the tuning panel is open beside the visual.
     var showTuningPanel: Bool = UserDefaults.standard.bool(forKey: "showTuningPanel") {
-        didSet { UserDefaults.standard.set(showTuningPanel, forKey: "showTuningPanel") }
+        didSet {
+            UserDefaults.standard.set(showTuningPanel, forKey: "showTuningPanel")
+            if showTuningPanel != oldValue { onTuningPanelChange?(showTuningPanel) }
+        }
     }
 
     /// Show outlines of the orb's and the flock's maximum size on screen.
@@ -270,6 +273,14 @@ final class FlockSettings {
         }
     }
     @ObservationIgnored var onFrostedGlassChange: ((Bool) -> Void)?
+    /// The app delegate widens the window if needed when the panel opens.
+    @ObservationIgnored var onTuningPanelChange: ((Bool) -> Void)?
+
+    /// How much the frosted glass blurs what's behind the window: 0 is
+    /// clear glass, 1 is the full system blur. Saved, not part of presets.
+    var glassBlur: Double = UserDefaults.standard.object(forKey: "glassBlur") as? Double ?? 0.55 {
+        didSet { UserDefaults.standard.set(glassBlur, forKey: "glassBlur") }
+    }
 
     /// The app delegate restyles the window when murmur-only mode changes.
     @ObservationIgnored var onMurmurOnlyChange: ((Bool) -> Void)?
