@@ -121,14 +121,26 @@ final class MicListener {
     /// thread, and a closure written inside this class would assert it's on
     /// the main thread and crash.
     nonisolated private static func makeTap(meter: LevelMeter, sampleRate: Double) -> AVAudioNodeTapBlock {
-        { buffer, _ in
+        let gain = AutoGain()
+        return { buffer, _ in
             guard let data = buffer.floatChannelData else { return }
             let frames = Int(buffer.frameLength)
             guard frames > 0 else { return }
-            var sum: Float = 0
-            let samples = data[0]
-            for i in 0..<frames { sum += samples[i] * samples[i] }
-            meter.ingest(rms: (sum / Float(frames)).squareRoot(), duration: Double(frames) / sampleRate)
+            // The loudest channel (a MacBook's mic array has several, and
+            // they aren't equally loud).
+            var loudest: Float = 0
+            for c in 0..<Int(buffer.format.channelCount) {
+                var sum: Float = 0
+                let samples = data[c]
+                for i in 0..<frames { sum += samples[i] * samples[i] }
+                loudest = max(loudest, sum / Float(frames))
+            }
+            let duration = Double(frames) / sampleRate
+            let level = gain.normalize(db: 10 * log10(max(loudest, 1e-12)), duration: duration)
+            // Hand the meter the loudness that maps to this level on its scale.
+            let t = meter.tuning
+            let db = t.floorDB + level * (t.ceilingDB - t.floorDB)
+            meter.ingest(rms: level > 0 ? pow(10, db / 20) : 0, duration: duration)
         }
     }
 
@@ -179,5 +191,27 @@ final class MicListener {
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr,
               let string = value?.takeRetainedValue() else { return nil }
         return string as String
+    }
+}
+
+/// Maps microphone loudness to 0...1 relative to what this input actually
+/// delivers: the room's noise floor and the recent loudest speech. Input
+/// levels vary a lot (another app's voice processing, like a call in Claude
+/// Duet, can leave other apps a very quiet signal), so fixed decibel limits
+/// would miss the voice entirely. Used only on the audio thread.
+private final class AutoGain: @unchecked Sendable {
+    private var floor: Float = -70
+    private var peak: Float = -40
+
+    func normalize(db: Float, duration: Double) -> Float {
+        let d = Float(duration)
+        // The floor drops quickly to quiet moments and creeps up slowly.
+        floor = db < floor ? floor + (db - floor) * min(d / 0.5, 1) : floor + min(d * 1.0, db - floor)
+        // The peak jumps to loud moments and relaxes over about 20 seconds.
+        peak = db > peak ? db : peak - d * 0.75
+        peak = max(peak, floor + 18)
+        // Speech starts a few dB above the floor; the top is the recent peak.
+        let start = floor + 6
+        return min(max((db - start) / max(peak - start, 6), 0), 1)
     }
 }

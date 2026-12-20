@@ -52,7 +52,7 @@ struct FlockTuning: Codable, Equatable {
     var shapePull: Float = 1.5
     /// How much the user's own voice (the microphone, when listening is on)
     /// makes the flock bounce. It never gathers the flock.
-    var listenBounce: Float = 0.3
+    var listenBounce: Float = 0.5
 
     // MARK: Feel (the two big dials; each sets a blend of the sliders above)
     /// 0 calm (slow, smooth, rare turns) ... 1 chaotic (fast, restless).
