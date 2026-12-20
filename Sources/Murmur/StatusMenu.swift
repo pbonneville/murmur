@@ -11,6 +11,21 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private var item: NSStatusItem?
     private static let autosaveName = "MurmurBird"
 
+    /// Murmur's own bird (the one on the app icon), as a template image so
+    /// it follows the menu bar's light or dark look.
+    private static func birdImage() -> NSImage {
+        let image = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { rect in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            ctx.addPath(BirdShape.path(in: rect.insetBy(dx: 0.5, dy: 0.5)))
+            ctx.setFillColor(.black)
+            ctx.fillPath()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Murmur"
+        return image
+    }
+
     init(settings: FlockSettings, window: @escaping () -> NSWindow?) {
         self.settings = settings
         self.window = window
@@ -24,7 +39,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         UserDefaults.standard.register(defaults: ["NSStatusItem Preferred Position \(Self.autosaveName)": 220])
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = Self.autosaveName
-        item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Murmur")
+        item.button?.image = Self.birdImage()
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
