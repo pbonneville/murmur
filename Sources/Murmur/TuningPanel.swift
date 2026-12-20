@@ -226,7 +226,7 @@ struct PresetMenu: View {
                 }
             }
         } label: {
-            Label("Preset: \(settings.currentPresetName ?? "Custom")", systemImage: "square.stack.3d.up")
+            Label(settings.currentPresetName ?? "Custom", systemImage: "square.stack.3d.up")
         }
         .fixedSize()
         .help("Switch between saved slider settings, or save the current ones")
