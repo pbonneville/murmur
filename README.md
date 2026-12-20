@@ -11,13 +11,21 @@ It captures audio from **Claude Duet, Claude Desktop, or both** (picker at the t
 | Claude Duet | `com.anthropic.aibo` |
 | Claude Desktop | `com.anthropic.claudefordesktop` (includes its Electron helper processes, where its audio plays) |
 
-## Run
+## Build and run from source
+
+Murmur is meant to be cloned, built and played with, by you and by Claude. There's no prebuilt download.
+
+**You need:** a Mac on macOS 15 or later, and either Xcode 16 or later or just Apple's Command Line Tools (`xcode-select --install`). No other dependencies.
 
 ```bash
+git clone https://github.com/pbonneville/murmur.git
+cd murmur
 make run
 ```
 
-This builds a release binary, wraps it in `build/Murmur.app`, ad-hoc signs it, and opens it. Requires macOS 15 or later and Xcode 16 or later.
+`make run` builds a release binary with SwiftPM, wraps it in `build/Murmur.app`, signs it, and opens it. `make build` builds without opening; `make clean` starts over.
+
+**Signing is automatic and needs no Apple account.** The build uses the first "Apple Development" certificate in your keychain if you have one, and otherwise signs ad-hoc. Both run fine on your own Mac. The only difference: with ad-hoc signing, macOS asks for the Screen Recording permission again after every rebuild, because the signature changes each time. To make the permission stick, create a free Apple Development certificate (Xcode, Settings, Accounts, your Apple ID, Manage Certificates, +, Apple Development), or pick an identity with `SIGN_IDENTITY="…" make run`.
 
 ### First launch: Screen Recording permission
 
@@ -27,8 +35,6 @@ macOS treats app audio capture as screen recording, so the first launch shows a 
 2. Click **Relaunch Murmur** in the app window. macOS only applies the grant after a relaunch.
 
 If permission is off, the window explains this and offers buttons to open Settings and relaunch.
-
-**Signing, so permission sticks across rebuilds:** the build signs with the first "Apple Development" certificate in your keychain. Without one it falls back to ad-hoc signing, and macOS asks for permission again after every rebuild. To create one (free with any Apple ID): Xcode → Settings → Accounts → select your account → Manage Certificates… → + → Apple Development. To use a specific identity: `SIGN_IDENTITY="…" make run`.
 
 ## Layout
 
@@ -79,14 +85,10 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 
 While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the tuning panel, the size guides) and `show_size_guides`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
 
-- **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in this folder and approve the `murmur` server when asked.
-- **Claude Desktop:** install the Murmur extension. Build it with `scripts/make-extension.sh`, then double-click `build/Murmur.mcpb` (or drag it onto Claude Desktop's Settings, Extensions). It's a small bridge in `extension/` with no dependencies that forwards to the endpoint above, stays on this Mac, and opens Murmur in the background if it isn't running. No config files to edit.
-- **Any other MCP client:** connect to `http://127.0.0.1:7531/mcp` over Streamable HTTP, for example `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
+- **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in the repo folder and approve the `murmur` server when asked. From anywhere else: `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
+- **Claude Desktop:** run `scripts/make-extension.sh`, then double-click `build/Murmur.mcpb` (or drag it onto Claude Desktop's Settings, Extensions). It's a small bridge in `extension/` with no dependencies that forwards to the endpoint above, stays on this Mac, and opens Murmur in the background if it isn't running. No config files to edit.
+- **Any other MCP client:** connect to `http://127.0.0.1:7531/mcp` over Streamable HTTP.
 - Moving the orb and shapes (steps 4 and 5) will be added as tools when those steps land.
-
-## Sharing a build
-
-`scripts/release.sh` makes a download others can open without warnings: a universal (Apple silicon and Intel) app signed with a Developer ID certificate, notarized by Apple and stapled, zipped into `build/release/`, next to the Claude Desktop extension. It needs an Apple Developer Program membership for the Developer ID certificate and a `notarytool` keychain profile; the script's header has the one-time setup. It uploads nothing: attaching the files to a GitHub release is a separate step.
 
 ## License
 

@@ -1,6 +1,21 @@
 # Murmur
 
-Notes for Claude working in this repo. The README covers what Murmur is and how to run it.
+Notes for Claude working in this repo. The README covers what Murmur is in more depth.
+
+## Setting up a fresh clone
+
+If someone has just cloned this repo and wants to try Murmur, this is everything:
+
+1. **Check the tools.** macOS 15 or later, and Swift 6 from Xcode 16+ or the Command Line Tools: `swift --version`. If `swift` is missing, have them run `xcode-select --install` (it opens a system dialog they must click through). No other dependencies, no package installs.
+2. **Build and run:** `make run` from the repo root. It builds with SwiftPM, wraps the binary in `build/Murmur.app`, signs it and opens it.
+3. **Signing needs nothing from them.** `scripts/build.sh` uses the first "Apple Development" certificate in the keychain, else signs ad-hoc (`-`). Ad-hoc works; macOS just asks for Screen Recording permission again after each rebuild. Don't set up Developer ID signing or notarization: Murmur is built from source, not distributed.
+4. **Screen Recording permission (they must do this, you can't):** on first launch macOS asks. They allow Murmur in System Settings, Privacy & Security, Screen & System Audio Recording, then click Relaunch Murmur in the app. Murmur hears only Claude Desktop and Claude Duet.
+5. **Connect Claude to Murmur.** While Murmur runs it serves MCP at `http://127.0.0.1:7531/mcp`, on this Mac only.
+   - Claude Code in this repo: `.mcp.json` already registers it; restart `claude` here and approve the `murmur` server. Elsewhere: `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
+   - Claude Desktop: run `scripts/make-extension.sh`, then have them double-click `build/Murmur.mcpb` to install the extension.
+6. **Play.** With the tools connected, `get_settings` and `get_app_options` show what can be changed; `set_settings`, presets, `form_shape` (an SF Symbol name) and `set_app_options` change it live.
+
+If the build fails, read the first compiler error rather than guessing; the usual cause is a Swift older than 6 (update Xcode or the Command Line Tools).
 
 ## Rules
 
