@@ -12,9 +12,16 @@ struct FlockView: View {
     @State private var draggingKey: String?
     /// Opacity of the size guides, eased toward on or off each frame.
     @State private var guideFade = GuideFade()
+    /// Draw 60 times a second while Claude or the user talks, or the orb is
+    /// up; 30 for the slow, quiet murmuration, which halves the work.
+    @State private var lively = true
+
+    /// A little under 1/60 and 1/30, so a frame that's a hair early isn't
+    /// skipped. On a 120 Hz display this still means 60 and 30.
+    private static let livelyInterval = 1.0 / 66, quietInterval = 1.0 / 33
 
     var body: some View {
-        TimelineView(.animation) { _ in
+        TimelineView(.animation(minimumInterval: lively ? Self.livelyInterval : Self.quietInterval)) { _ in
             // Step the simulation once per frame and hand the result to the
             // Canvas as a value, so SwiftUI sees new input and redraws.
             let now = CACurrentMediaTime()
@@ -24,6 +31,7 @@ struct FlockView: View {
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            beat: meter.beat(at: now))
+            let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
                 if guideAlpha > 0.001 {
@@ -36,6 +44,7 @@ struct FlockView: View {
                     Self.drawSizeGuides(tuning: tuning, in: &c, size: size)
                 }
             }
+            .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
         }
         // Dragging the flock moves the window. Only left-drags on the flock
         // itself land here: the rings and the buttons sit above and take

@@ -18,6 +18,9 @@ final class FlockSimulation {
         /// density waves) lights it this frame. Empty when there's no shimmer.
         var glints: [Float] = []
         var level: Float
+        /// Something quick is going on (a voice, the orb, a bounce), so the
+        /// flock should be drawn at the full frame rate.
+        var lively = false
     }
 
     private var positions: [SIMD3<Float>] = []
@@ -89,7 +92,7 @@ final class FlockSimulation {
               listen: Float = 0, beat: Float = 0) -> Snapshot {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
         setShape(shape)
-        let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 30.0))
+        let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 15.0))
         lastTime = now
         clock += Double(dt)
         // Speed scales the flock's motion only. Gathering into the orb stays
@@ -123,9 +126,16 @@ final class FlockSimulation {
         hopVelocity += (omega * omega * (drive - hop) - 2 * zeta * omega * hopVelocity) * dt
         hop += hopVelocity * dt
         hop = min(max(hop, -1), 1.5)
-        let stepDT = min(simDT + (dt - simDT) * gather, 1.0 / 30.0)
-        time += Double(stepDT)
-        if stepDT > 0 { integrate(dt: stepDT, level: level, t: t) }
+        // At a low frame rate or a high Speed, take several smaller steps:
+        // the orb's stiff springs need them, and the flock keeps its pace.
+        let frameDT = simDT + (dt - simDT) * gather
+        let longest: Float = gather > 0.01 ? 0.02 : 0.04
+        let steps = min(max(Int((frameDT / longest).rounded(.up)), 1), 5)
+        let stepDT = min(frameDT / Float(steps), longest)
+        for _ in 0..<steps where stepDT > 0 {
+            time += Double(stepDT)
+            integrate(dt: stepDT, level: level, t: t)
+        }
         var snap = Snapshot(positions: positions, gather: gather, level: level)
         // Listening: swell out from the flock's center and hop up a touch,
         // only while it's a flock (the orb is Claude's).
@@ -137,6 +147,7 @@ final class FlockSimulation {
             let up = SIMD3<Float>(0, 0.05 * lift, 0)
             snap.positions = positions.map { p in p + (p - center) * (0.16 * lift) + up }
         }
+        snap.lively = gather > 0.001 || level > t.gatherStart * 0.5 || beat > 0.02 || abs(hop) > 0.03
         // Claude talking: the orb jumps out with each syllable.
         bounceOrb(&snap.positions, beat: beat, dt: dt, t: t)
         // Shimmer: light on the crests of the density waves, fading out as
@@ -482,57 +493,66 @@ final class FlockSimulation {
 
     /// Fills `nearIndex`/`nearDist2` with the `k` nearest birds to `i` within
     /// the search radius, nearest first. Returns how many were found.
+    /// This runs for every bird every frame, so it reads the arrays through
+    /// unsafe buffers; every index comes from `buildGrid` or is below `k`.
     private func nearest(to i: Int, k: Int, radius2: Float) -> Int {
         let k = max(k, 1)
         if nearIndex.count < k {
             nearIndex = Array(repeating: 0, count: k)
             nearDist2 = Array(repeating: 0, count: k)
         }
-        let p = positions[i]
-        let cx = cellCoord(p.x), cy = cellCoord(p.y), cz = cellCoord(p.z)
-        let reach = Int((sqrt(radius2) / gridCell).rounded(.up))
-        var found = 0
-        for ring in 0...reach {
-            // Every cell in this ring is at least (ring - 1) cells away.
-            if found == k {
-                let gap = Float(ring - 1) * gridCell
-                if gap > 0 && gap * gap >= nearDist2[k - 1] { break }
-            }
-            for z in (cz - ring)...(cz + ring) where z >= 0 && z < gridDim {
-                for y in (cy - ring)...(cy + ring) where y >= 0 && y < gridDim {
-                    let onShell = abs(z - cz) == ring || abs(y - cy) == ring
-                    let step = onShell ? 1 : max(2 * ring, 1)
-                    var x = cx - ring
-                    while x <= cx + ring {
-                        defer { x += step }
-                        guard x >= 0 && x < gridDim else { continue }
-                        let c = (z * gridDim + y) * gridDim + x
-                        let start = Int(cellStart[c])
-                        let end = start + Int(cellCount[c])
-                        var s = start
-                        while s < end {
-                            let j = Int(sorted[s])
-                            s += 1
-                            if j == i { continue }
-                            let d2 = simd_length_squared(positions[j] - p)
-                            guard d2 < radius2 else { continue }
-                            if found == k && d2 >= nearDist2[k - 1] { continue }
-                            // Insertion into the sorted short list.
-                            var m = found < k ? found : k - 1
-                            while m > 0 && nearDist2[m - 1] > d2 {
-                                nearDist2[m] = nearDist2[m - 1]
-                                nearIndex[m] = nearIndex[m - 1]
-                                m -= 1
+        return positions.withUnsafeBufferPointer { pos in
+        cellStart.withUnsafeBufferPointer { starts in
+        cellCount.withUnsafeBufferPointer { counts in
+        sorted.withUnsafeBufferPointer { order in
+        nearDist2.withUnsafeMutableBufferPointer { dist in
+        nearIndex.withUnsafeMutableBufferPointer { index in
+            let p = pos[i]
+            let cx = cellCoord(p.x), cy = cellCoord(p.y), cz = cellCoord(p.z)
+            let reach = Int((sqrt(radius2) / gridCell).rounded(.up))
+            var found = 0
+            for ring in 0...reach {
+                // Every cell in this ring is at least (ring - 1) cells away.
+                if found == k {
+                    let gap = Float(ring - 1) * gridCell
+                    if gap > 0 && gap * gap >= dist[k - 1] { break }
+                }
+                for z in (cz - ring)...(cz + ring) where z >= 0 && z < gridDim {
+                    for y in (cy - ring)...(cy + ring) where y >= 0 && y < gridDim {
+                        let onShell = abs(z - cz) == ring || abs(y - cy) == ring
+                        let step = onShell ? 1 : max(2 * ring, 1)
+                        var x = cx - ring
+                        while x <= cx + ring {
+                            defer { x += step }
+                            guard x >= 0 && x < gridDim else { continue }
+                            let c = (z * gridDim + y) * gridDim + x
+                            let start = Int(starts[c])
+                            let end = start + Int(counts[c])
+                            var s = start
+                            while s < end {
+                                let j = Int(order[s])
+                                s += 1
+                                if j == i { continue }
+                                let d2 = simd_length_squared(pos[j] - p)
+                                guard d2 < radius2 else { continue }
+                                if found == k && d2 >= dist[k - 1] { continue }
+                                // Insertion into the sorted short list.
+                                var m = found < k ? found : k - 1
+                                while m > 0 && dist[m - 1] > d2 {
+                                    dist[m] = dist[m - 1]
+                                    index[m] = index[m - 1]
+                                    m -= 1
+                                }
+                                dist[m] = d2
+                                index[m] = Int32(j)
+                                if found < k { found += 1 }
                             }
-                            nearDist2[m] = d2
-                            nearIndex[m] = Int32(j)
-                            if found < k { found += 1 }
                         }
                     }
                 }
             }
-        }
-        return found
+            return found
+        }}}}}}
     }
 
     // MARK: The flock as one body
@@ -649,12 +669,18 @@ final class FlockSimulation {
         guard !headingHistory.isEmpty, secondsAgo > 0 else { return heading }
         let count = headingHistory.count
         let target = time - secondsAgo
-        var idx = historyHead
-        for _ in 0..<count {
-            if historyTimes[idx] <= target { return headingHistory[idx] }
-            idx = (idx - 1 + count) % count
+        // Times only fall going back from the newest, so halve the range
+        // instead of walking it (this runs for every bird every frame).
+        func index(_ back: Int) -> Int {
+            let i = historyHead - back
+            return i < 0 ? i + count : i
         }
-        return headingHistory[(historyHead + 1) % count]
+        var lo = 0, hi = count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if historyTimes[index(mid)] <= target { hi = mid } else { lo = mid + 1 }
+        }
+        return headingHistory[index(min(lo, count - 1))]
     }
 
     /// A random vector in [-1, 1]^3 from a cheap xorshift generator (the
