@@ -20,11 +20,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = MurmurWindow(
             contentRect: NSRect(x: 0, y: 0, width: 560, height: 560),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            styleMask: MurmurWindow.normalStyle,
             backing: .buffered,
             defer: false
         )
         window.title = "Murmur"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        // With no title bar to grab, drag the window by its background (the
+        // size-guide rings still catch their own drags).
+        window.isMovableByWindowBackground = true
         window.frosted = flockSettings.frostedGlass
         window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
@@ -132,7 +137,9 @@ final class MurmurWindow: NSWindow {
     var frosted = true {
         didSet { if !isMurmurOnly { applyNormalBackground() } }
     }
-    private static let normalStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+    /// No visible title bar: the frosted glass and flock fill the whole
+    /// window, with the close/minimize/zoom buttons floating at the top left.
+    static let normalStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
 
     // A borderless window can't take key focus by default; it needs to, so
     // Esc reaches it.
@@ -158,7 +165,7 @@ final class MurmurWindow: NSWindow {
             applyNormalBackground()
             hasShadow = true
             level = .normal
-            isMovableByWindowBackground = false
+            isMovableByWindowBackground = true
             collectionBehavior.remove([.canJoinAllSpaces, .fullScreenAuxiliary])
             title = "Murmur"
         }
