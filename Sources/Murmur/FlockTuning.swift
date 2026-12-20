@@ -1,4 +1,5 @@
 import Foundation
+import simd
 import Observation
 
 /// Every knob for the flock in one place. Units: the flock roams inside a
@@ -47,6 +48,8 @@ struct FlockTuning: Codable, Equatable {
     /// Each bird's own slowly wandering drift, so it doesn't just copy the
     /// group. 0 (off) keeps the flock as tight as before.
     var drift: Float = 0
+    /// How strongly birds hold a shape sent to the flock (0 is a faint hint).
+    var shapePull: Float = 1.5
 
     // MARK: Feel (the two big dials; each sets a blend of the sliders above)
     /// 0 calm (slow, smooth, rare turns) ... 1 chaotic (fast, restless).
@@ -260,6 +263,27 @@ final class FlockSettings {
     }
     /// The app delegate restyles the window when murmur-only mode changes.
     @ObservationIgnored var onMurmurOnlyChange: ((Bool) -> Void)?
+
+    /// The shape the flock is loosely forming (an SF Symbol name), or nil
+    /// for the free murmuration. Not saved and not part of presets.
+    private(set) var shapeName: String?
+    /// Points spread over the shape, its larger side spanning -1...1.
+    private(set) var shapePoints: [SIMD2<Float>]?
+
+    /// Forms the named SF Symbol. Returns false (and changes nothing) if
+    /// there's no symbol with that name.
+    @discardableResult
+    func formShape(symbol: String) -> Bool {
+        guard let pts = ShapeSampler.points(symbol: symbol) else { return false }
+        shapeName = symbol
+        shapePoints = pts
+        return true
+    }
+
+    func clearShape() {
+        shapeName = nil
+        shapePoints = nil
+    }
 
     /// Size guides only ever show in the normal window.
     var guidesVisible: Bool { showSizeGuides && !murmurOnly }

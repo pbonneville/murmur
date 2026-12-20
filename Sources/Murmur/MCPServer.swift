@@ -262,6 +262,12 @@ final class MurmurMCP {
                     if let on = value as? Bool { settings.showTuningPanel = on; changed.append(key) } else { bad.append(key) }
                 case "murmurOnly":
                     if let on = value as? Bool { settings.murmurOnly = on; changed.append(key) } else { bad.append(key) }
+                case "shape":
+                    if value is NSNull || (value as? String)?.isEmpty == true {
+                        settings.clearShape(); changed.append(key)
+                    } else if let name = value as? String, settings.formShape(symbol: name) {
+                        changed.append(key)
+                    } else { bad.append(key) }
                 case "windowVisible":
                     if let on = value as? Bool, let w = window() {
                         if on { NSApp.activate(); w.makeKeyAndOrderFront(nil) } else { w.orderOut(nil) }
@@ -287,6 +293,19 @@ final class MurmurMCP {
             var report = appOptions()
             if !bad.isEmpty { report["unknownOrInvalid"] = bad.sorted() }
             return (json(report), changed.isEmpty)
+
+        case "form_shape":
+            guard let name = args["symbol"] as? String, !name.isEmpty else {
+                return ("Pass \"symbol\": an SF Symbol name, such as \"heart.fill\" or \"hand.point.up.fill\".", true)
+            }
+            guard settings.formShape(symbol: name) else {
+                return ("There's no SF Symbol named \"\(name)\". Filled ones (\"star.fill\") read best.", true)
+            }
+            return ("The flock is forming \"\(name)\". Shape pull is \(settings.tuning.shapePull); clear_shape lets it go.", false)
+
+        case "clear_shape":
+            settings.clearShape()
+            return ("Shape cleared: the flock is free again.", false)
 
         case "show_size_guides":
             guard let visible = args["visible"] as? Bool else { return ("Pass \"visible\": true or false.", true) }
@@ -350,6 +369,7 @@ final class MurmurMCP {
             "tuningPanel": settings.showTuningPanel,
             "murmurOnly": settings.murmurOnly,
             "windowVisible": window()?.isVisible ?? false,
+            "shape": settings.shapeName ?? "",
             "window": window().map { w -> [String: Int] in
                 let f = w.frame
                 return ["x": Int(f.minX), "y": Int(f.minY), "width": Int(f.width), "height": Int(f.height)]
@@ -406,13 +426,23 @@ final class MurmurMCP {
             ],
         ],
         [
+            "name": "form_shape",
+            "description": "Make the flock loosely form a shape: an SF Symbol, by name (filled ones read best, e.g. \"heart.fill\", \"star.fill\", \"hand.point.up.fill\", \"a.circle.fill\"). The birds keep moving while they hold it; the Shape pull setting sets how crisply. When Claude talks they still gather into the orb, then return to the shape. Not saved; clear_shape lets the flock go.",
+            "inputSchema": ["type": "object", "properties": ["symbol": ["type": "string"]], "required": ["symbol"]],
+        ],
+        [
+            "name": "clear_shape",
+            "description": "Let the flock go from its shape, back to the free murmuration.",
+            "inputSchema": ["type": "object", "properties": [String: Any]()],
+        ],
+        [
             "name": "get_app_options",
             "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, and the current voice level (0-100).",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window; the icon by the clock stays), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -421,6 +451,7 @@ final class MurmurMCP {
                     "tuningPanel": ["type": "boolean"],
                     "murmurOnly": ["type": "boolean"],
                     "windowVisible": ["type": "boolean"],
+                    "shape": ["type": "string"],
                     "window": [
                         "type": "object",
                         "properties": ["x": ["type": "number"], "y": ["type": "number"],

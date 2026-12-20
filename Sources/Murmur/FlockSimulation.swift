@@ -41,6 +41,12 @@ final class FlockSimulation {
     private var time: Double = 0
     /// Real time, for the voice timing (the orb's hold), which Speed leaves alone.
     private var clock: Double = 0
+    /// The shape the flock is forming: each bird's spot on it (x, y in the
+    /// screen plane, a little depth), and how far the shape has faded in.
+    private var shapeTargets: [SIMD3<Float>] = []
+    private var shapeSource: [SIMD2<Float>]?
+    private var shapeBlend: Float = 0
+
     /// The density waves as of the last step, for the shimmer.
     private var lastWave: (center: SIMD3<Float>, dir: SIMD3<Float>, number: Float, phase: Float)?
 
@@ -66,8 +72,9 @@ final class FlockSimulation {
     private var cellCount: [Int32] = []
     private var sorted: [Int32] = []
 
-    func step(now: Double, level: Float, tuning t: FlockTuning) -> Snapshot {
+    func step(now: Double, level: Float, tuning t: FlockTuning, shape: [SIMD2<Float>]? = nil) -> Snapshot {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
+        setShape(shape)
         let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 30.0))
         lastTime = now
         clock += Double(dt)
@@ -163,6 +170,13 @@ final class FlockSimulation {
         for p in positions { flockCenter += p }
         flockCenter /= Float(max(n, 1))
         let body = steerBody(center: flockCenter, dt: dt, t: t)
+        // Fade the shape in or out over about a second.
+        let wantShape: Float = shapeSource != nil ? 1 : 0
+        shapeBlend += (wantShape - shapeBlend) * (1 - exp(-dt / 0.6))
+        let shaping = shapeBlend > 0.001 && shapeTargets.count == n
+        let shapeScale = t.roamRadius * 0.8
+        // How much the shape takes over from free flocking.
+        let hold = shaping ? shapeBlend * min(t.shapePull / 1.5, 1) : 0
         lastWave = (flockCenter, waveDir, body.waveNumber, body.wavePhase)
 
         // Orb motion: spin that speeds up with the voice, bands spinning at
@@ -291,6 +305,14 @@ final class FlockSimulation {
                 if r > inner {
                     let depth = (r - inner) / (t.roamRadius - inner)
                     flock -= p / r * depth * depth * t.boundaryWeight * 6
+                }
+                if shaping {
+                    // Loosely form the shape: ease the free flocking back and
+                    // pull each bird toward its spot. Min speed keeps them
+                    // moving, so the shape stays alive.
+                    let target = shapeTargets[i] * shapeScale
+                    let toward = (target - p) * 12 - v * 2
+                    flock = flock * (1 - 0.92 * hold) + toward * t.shapePull * shapeBlend
                 }
                 acc += flock * flockAmount
             }
@@ -541,6 +563,24 @@ final class FlockSimulation {
             waveNumber: 2.2 * Float.pi / halfWidth,
             wavePhase: Float(time.truncatingRemainder(dividingBy: 10_000)) * 4.5,
             streamPhase: Float(time.truncatingRemainder(dividingBy: 10_000)) * (0.12 + t.wanderSpeed))
+    }
+
+    /// Picks up a new shape (or its removal). Each bird gets its own spot,
+    /// so the shape fills in evenly and every bird keeps its place.
+    private func setShape(_ points: [SIMD2<Float>]?) {
+        let n = positions.count
+        if let points, !points.isEmpty {
+            let changed = shapeSource.map { $0.count != points.count || $0.first != points.first } ?? true
+            if changed || shapeTargets.count != n {
+                shapeSource = points
+                shapeTargets = (0..<n).map { i in
+                    let q = points[i % points.count]
+                    return SIMD3(q.x, q.y, Float.random(in: -0.08...0.08))
+                }
+            }
+        } else {
+            shapeSource = nil
+        }
     }
 
     /// The shared heading as it was `secondsAgo` (newest if no history).

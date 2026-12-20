@@ -94,6 +94,11 @@ final class MainMenu: NSObject {
         let guides = item("Size Guides", key: "g", action: #selector(toggleGuides))
         guides.state = settings.showSizeGuides ? .on : .off
         viewMenu.addItem(guides)
+        if let shape = settings.shapeName {
+            viewMenu.addItem(.separator())
+            viewMenu.addItem(item("Clear Shape (\(shape))", key: "", action: #selector(clearShape)))
+            viewMenu.addItem(.separator())
+        }
         let panel = item("Tuning Panel", key: "t", action: #selector(togglePanel))
         panel.state = settings.showTuningPanel ? .on : .off
         viewMenu.addItem(panel)
@@ -154,6 +159,7 @@ final class MainMenu: NSObject {
     @objc private func toggleMurmurOnly() { settings.murmurOnly.toggle() }
     @objc private func leaveMurmurOnly() { settings.murmurOnly = false }
     @objc private func toggleGuides() { settings.showSizeGuides.toggle() }
+    @objc private func clearShape() { settings.clearShape() }
     @objc private func togglePanel() { settings.showTuningPanel.toggle() }
     @objc private func applyDefault() { settings.reset() }
 
