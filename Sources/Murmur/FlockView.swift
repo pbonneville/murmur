@@ -136,7 +136,6 @@ struct FlockView: View {
         }
         let brightness = Double(t.quietBrightness + (t.loudBrightness - t.quietBrightness) * s.level)
         for band in 0..<bands {
-            let near = (Double(band) + 0.5) / Double(bands)
             for shade in 0..<shadeCount {
                 for lift in 0..<levels {
                     let k = Double(lift) / Double(max(levels - 1, 1)) * Double(t.shimmer)
