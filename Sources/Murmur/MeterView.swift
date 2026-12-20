@@ -38,13 +38,11 @@ struct MeterView: View {
         // Which Claude app to follow is chosen from the Listen To menu (or MCP).
         return VStack(spacing: 16) {
             switch controller.status {
-            case .capturing(let sources):
+            case .capturing:
                 FlockView(meter: controller.meter, settings: flockSettings)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack {
-                    Text("Listening to \(sources.map(\.displayName).joined(separator: " + "))")
                     Spacer()
-                    LevelReadout(meter: controller.meter)
                     PresetMenu(settings: flockSettings)
                         .menuStyle(.borderlessButton)
                     Button {
@@ -103,18 +101,6 @@ struct MeterView: View {
         }
         .padding(20)
         .frame(minWidth: 360, minHeight: 360)
-    }
-}
-
-/// Small 0-100 number, kept for tuning the loudness mapping by eye.
-private struct LevelReadout: View {
-    let meter: LevelMeter
-
-    var body: some View {
-        TimelineView(.animation) { _ in
-            Text("\(Int((meter.level() * 100).rounded()))")
-                .monospacedDigit()
-        }
     }
 }
 
