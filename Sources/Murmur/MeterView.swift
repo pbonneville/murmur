@@ -30,6 +30,9 @@ struct MeterView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: flockSettings.showTuningPanel)
+        // The title bar is hidden, so use its space too: the flock and the
+        // controls reach the top edge (the window buttons float over it).
+        .ignoresSafeArea(edges: .top)
         .background {
             if flockSettings.frostedGlass {
                 // Frosted glass: what's behind the window shows through,
@@ -53,7 +56,6 @@ struct MeterView: View {
             case .capturing:
                 FlockView(meter: controller.meter, settings: flockSettings)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .topTrailing) { controls }
 
             case .starting:
                 Spacer(minLength: 0)
@@ -85,7 +87,18 @@ struct MeterView: View {
             if !controller.status.isCapturing { Spacer(minLength: 0) }
         }
         .padding(20)
-        .frame(minWidth: 360, minHeight: 360)
+        // No minimum here: the window sets it (360 by 320). A taller minimum
+        // here pushed the content past the window's top edge.
+        .overlay(alignment: .topTrailing) {
+            if controller.status.isCapturing {
+                // Tucked into the top right corner, in the space the title
+                // bar used to take, the same distance from the top as from
+                // the right.
+                controls
+                    .padding(.top, 8)
+                    .padding(.trailing, 8)
+            }
+        }
     }
 }
 
