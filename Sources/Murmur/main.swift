@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 400, height: 320),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 520),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = "Murmur"
         window.contentView = NSHostingView(rootView: MeterView(controller: controller))
         window.center()
-        window.setFrameAutosaveName("MurmurMain")
+        window.setFrameAutosaveName("MurmurWindow")
         window.makeKeyAndOrderFront(nil)
         self.window = window
 

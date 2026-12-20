@@ -2,7 +2,7 @@
 
 A small native macOS app that visualizes Claude's voice: a flock of particles that gathers into a glowing orb while Claude speaks and drifts like a starling murmuration when it's quiet. Built for video journaling.
 
-Status: step 1 of the roadmap (a live loudness meter). The visuals come in later steps.
+Status: step 2 of the roadmap (a glowing dot that grows with the voice). The particle flock comes next.
 
 It captures audio from **Claude Duet, Claude Desktop, or both** (picker at the top of the window, default Both) using ScreenCaptureKit (`SCStream` with `capturesAudio`). With Both, the two apps' audio is mixed, so it reacts to whichever one is speaking. No other app's audio is captured, and no virtual audio device is needed.
 
@@ -37,7 +37,8 @@ The build is ad-hoc signed, so after a rebuild macOS may ask for permission agai
 | `AppAudioCapture.swift` | `SCStream` filtered to the selected apps; computes RMS per audio buffer |
 | `LevelMeter.swift` | Converts RMS to dB, maps it to 0...1, and smooths it with time-based attack and release. Thread-safe; any renderer reads `level()` every frame |
 | `CaptureController.swift` | Sources and selection, permission, finding the apps, rebuilding the stream when one launches or quits |
-| `MeterView.swift` | Step 1 visual: a big 0-100 number and a bar |
+| `OrbDotView.swift` | Step 2 visual: one glowing dot that grows and brightens with the voice. Size, glow, breathing and color are in `OrbDotView.Tuning` |
+| `MeterView.swift` | Window content: source picker, the visual, a small 0-100 readout, and status and permission messages |
 | `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
 | `main.swift` | AppKit app delegate that owns the window |
 
@@ -46,7 +47,7 @@ Loudness tuning (`floorDB`, `ceilingDB`, `attack`, `release`) is in `LevelMeter.
 ## Roadmap
 
 1. ✅ Capture Claude Duet's and/or Claude Desktop's audio and show its loudness
-2. One glowing dot that grows with the voice
+2. ✅ One glowing dot that grows with the voice
 3. Particle cloud (Metal or SceneKit) that swirls and brightens on speech. When it's quiet, the particles settle into a starling murmuration: flocking (separation, alignment, cohesion) so they flow as one shifting shape.
 4. Borderless, transparent, always-on-top, click-through window, optional full-screen overlay, menu bar app with no Dock icon, green background mode for OBS
 5. Shapes. Each particle has a "home" position. By default the homes sit on a sphere (the orb). The orb can move anywhere on the screen, and its particles flow (not snap) into a 3D shape such as a pointing finger, an arrow, or a dog, sampled from a 3D model, then flow back to the orb.

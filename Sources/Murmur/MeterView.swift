@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Step 1 visual: one big number (0-100) and a bar.
-/// Later steps swap this view for the dot / particle renderers; they read
-/// the same `controller.meter.level()` every frame.
+/// Main window content: the source picker, the visual (step 2: a glowing
+/// dot), and status / permission messages. Step 3 swaps `OrbDotView` for
+/// the particle flock; both read `controller.meter.level()` every frame.
 struct MeterView: View {
     let controller: CaptureController
 
@@ -15,19 +15,25 @@ struct MeterView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
 
-            Spacer(minLength: 0)
             switch controller.status {
             case .capturing(let sources):
-                LiveMeter(meter: controller.meter)
-                Text("Listening to \(sources.map(\.displayName).joined(separator: " + "))")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                OrbDotView(meter: controller.meter)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack {
+                    Text("Listening to \(sources.map(\.displayName).joined(separator: " + "))")
+                    Spacer()
+                    LevelReadout(meter: controller.meter)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             case .starting:
+                Spacer(minLength: 0)
                 ProgressView()
                 Text("Starting…").foregroundStyle(.secondary)
 
             case .waitingForApp:
+                Spacer(minLength: 0)
                 Image(systemName: "waveform.slash")
                     .font(.system(size: 40))
                     .foregroundStyle(.secondary)
@@ -35,9 +41,11 @@ struct MeterView: View {
                     .foregroundStyle(.secondary)
 
             case .needsPermission:
+                Spacer(minLength: 0)
                 PermissionView(controller: controller)
 
             case .failed(let message):
+                Spacer(minLength: 0)
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 40))
                     .foregroundStyle(.orange)
@@ -46,36 +54,30 @@ struct MeterView: View {
                     .foregroundStyle(.secondary)
                 Button("Try Again") { controller.retry() }
             }
-            Spacer(minLength: 0)
+            if !controller.status.isCapturing { Spacer(minLength: 0) }
         }
-        .padding(24)
-        .frame(minWidth: 360, minHeight: 300)
+        .padding(20)
+        .frame(minWidth: 360, minHeight: 360)
+        .background(.black)
+        .environment(\.colorScheme, .dark)
     }
 }
 
-private struct LiveMeter: View {
+/// Small 0-100 number, kept for tuning the loudness mapping by eye.
+private struct LevelReadout: View {
     let meter: LevelMeter
 
     var body: some View {
         TimelineView(.animation) { _ in
-            let level = meter.level()
-            let value = Int((level * 100).rounded())
-            VStack(spacing: 14) {
-                Text("\(value)")
-                    .font(.system(size: 96, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .contentTransition(.identity)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.quaternary)
-                        Capsule()
-                            .fill(level > 0.8 ? Color.orange : Color.accentColor)
-                            .frame(width: max(geo.size.width * CGFloat(level), 0))
-                    }
-                }
-                .frame(height: 14)
-            }
+            Text("\(Int((meter.level() * 100).rounded()))")
+                .monospacedDigit()
         }
+    }
+}
+
+private extension CaptureController.Status {
+    var isCapturing: Bool {
+        if case .capturing = self { true } else { false }
     }
 }
 
