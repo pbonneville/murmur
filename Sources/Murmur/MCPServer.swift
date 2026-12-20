@@ -52,7 +52,7 @@ final class MCPServer: @unchecked Sendable {
             if let data { buffer.append(data) }
             if let request = Self.parse(buffer) {
                 self.respond(to: request, on: connection)
-            } else if isComplete || error != nil || buffer.count > 8 << 20 {
+            } else if isComplete || error != nil || buffer.count > Self.maxBody + 16_384 {
                 connection.cancel()
             } else {
                 self.receive(on: connection, buffer: buffer)
@@ -65,7 +65,10 @@ final class MCPServer: @unchecked Sendable {
         var path: String
         var headers: [String: String]
         var body: Data
+        var badLength = false
     }
+
+    private static let maxBody = 1 << 20
 
     /// Returns the request once the headers and the whole body have arrived.
     private static func parse(_ data: Data) -> Request? {
@@ -80,7 +83,15 @@ final class MCPServer: @unchecked Sendable {
             guard let colon = line.firstIndex(of: ":") else { continue }
             headers[line[..<colon].lowercased()] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
         }
-        let length = Int(headers["content-length"] ?? "0") ?? 0
+        // A missing, negative, malformed or oversized length becomes -1, which
+        // respond(to:) answers with 400.
+        var length = 0
+        if let raw = headers["content-length"] {
+            length = Int(raw).flatMap { (0...maxBody).contains($0) ? $0 : nil } ?? -1
+        }
+        if length < 0 {
+            return Request(method: String(start[0]), path: String(start[1]), headers: headers, body: Data(), badLength: true)
+        }
         let body = data[split.upperBound...]
         guard body.count >= length else { return nil }
         return Request(method: String(start[0]), path: String(start[1]), headers: headers,
@@ -88,10 +99,27 @@ final class MCPServer: @unchecked Sendable {
     }
 
     private func respond(to request: Request, on connection: NWConnection) {
-        // Refuse cross-site browser requests (DNS rebinding protection).
-        if let origin = request.headers["origin"], let host = URL(string: origin)?.host,
-           !["127.0.0.1", "localhost", "::1"].contains(host) {
+        // Refuse anything a web page could send (CSRF / DNS rebinding):
+        // an Origin, if present, must be http(s) on this machine ("null" and
+        // anything unparseable fail), and Host must name this machine.
+        let local: Set<String> = ["127.0.0.1", "localhost", "::1", "[::1]"]
+        if let origin = request.headers["origin"] {
+            guard let url = URL(string: origin), ["http", "https"].contains(url.scheme ?? ""),
+                  let host = url.host, local.contains(host) else {
+                send(status: "403 Forbidden", body: nil, on: connection)
+                return
+            }
+        }
+        let hostHeader = request.headers["host"] ?? ""
+        let hostName = hostHeader.hasPrefix("[")
+            ? String(hostHeader.prefix { $0 != "]" }) + "]"
+            : String(hostHeader.split(separator: ":").first ?? "")
+        guard local.contains(hostName) else {
             send(status: "403 Forbidden", body: nil, on: connection)
+            return
+        }
+        if request.badLength {
+            send(status: "400 Bad Request", body: nil, on: connection)
             return
         }
         let path = request.path.split(separator: "?").first.map(String.init) ?? request.path
@@ -102,6 +130,12 @@ final class MCPServer: @unchecked Sendable {
         guard request.method == "POST" else {
             // No server-initiated stream; clients fall back to POST only.
             send(status: "405 Method Not Allowed", body: nil, on: connection, extra: "Allow: POST\r\n")
+            return
+        }
+        // JSON only: a plain HTML form can't send this content type, and a
+        // cross-site script can't without a CORS preflight we never approve.
+        guard (request.headers["content-type"] ?? "").lowercased().hasPrefix("application/json") else {
+            send(status: "415 Unsupported Media Type", body: nil, on: connection)
             return
         }
         let body = request.body
