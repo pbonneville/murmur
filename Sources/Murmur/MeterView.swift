@@ -5,6 +5,9 @@ import SwiftUI
 struct MeterView: View {
     let controller: CaptureController
     let flockSettings: FlockSettings
+    /// Whether the cursor is over the window: the controls (and the window
+    /// buttons) only show then, so otherwise it's just the flock.
+    @State private var hovering = false
 
     var body: some View {
         if flockSettings.murmurOnly {
@@ -47,6 +50,11 @@ struct MeterView: View {
             }
         }
         .environment(\.colorScheme, .dark)
+        .onHover { inside in
+            withAnimation(.easeInOut(duration: inside ? 0.2 : 0.6)) { hovering = inside }
+            WindowButtons.setVisible(inside)
+        }
+        .onAppear { WindowButtons.setVisible(false) }
     }
 
     private var content: some View {
@@ -97,6 +105,8 @@ struct MeterView: View {
                 controls
                     .padding(.top, 8)
                     .padding(.trailing, 8)
+                    .opacity(hovering ? 1 : 0)
+                    .allowsHitTesting(hovering)
             }
         }
     }
@@ -240,5 +250,20 @@ final class TunableBlurView: NSVisualEffectView {
         var found = NSStringFromClass(type(of: layer)).contains("Backdrop") ? [layer] : []
         for sub in layer.sublayers ?? [] { found += backdropLayers(in: sub) }
         return found
+    }
+}
+
+/// Fades the window's close, minimize and zoom buttons with the controls.
+@MainActor
+enum WindowButtons {
+    static func setVisible(_ visible: Bool) {
+        guard let window = NSApp.windows.first(where: { $0 is MurmurWindow }) else { return }
+        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            guard let button = window.standardWindowButton(kind) else { continue }
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = visible ? 0.2 : 0.6
+                button.animator().alphaValue = visible ? 1 : 0
+            }
+        }
     }
 }
