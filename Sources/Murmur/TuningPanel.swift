@@ -12,6 +12,7 @@ struct TuningPanel: View {
                     Spacer()
                     Button("Reset") { settings.reset() }
                 }
+                PresetMenu(settings: settings)
 
                 section("Particles")
                 intSlider("Count", \.count, 200...4000, step: 100,
@@ -147,6 +148,49 @@ struct TuningPanel: View {
             ), in: Double(range.lowerBound)...Double(range.upperBound), step: Double(step))
             .controlSize(.mini)
             description(help)
+        }
+    }
+}
+
+/// Pick, save and delete named tuning presets.
+struct PresetMenu: View {
+    @Bindable var settings: FlockSettings
+    @State private var naming = false
+    @State private var newName = ""
+
+    var body: some View {
+        Menu {
+            Button("Default") { settings.reset() }
+            if !settings.presets.isEmpty {
+                Divider()
+                ForEach(settings.presets) { preset in
+                    Button(preset.name) { settings.apply(preset) }
+                }
+            }
+            Divider()
+            Button("Save Current Settings as Preset…") {
+                newName = settings.currentPresetName.flatMap { $0 == "Default" ? nil : $0 } ?? ""
+                naming = true
+            }
+            if !settings.presets.isEmpty {
+                Menu("Delete Preset") {
+                    ForEach(settings.presets) { preset in
+                        Button(preset.name, role: .destructive) { settings.deletePreset(named: preset.name) }
+                    }
+                }
+            }
+        } label: {
+            Label("Preset: \(settings.currentPresetName ?? "Custom")", systemImage: "square.stack.3d.up")
+        }
+        .fixedSize()
+        .help("Switch between saved slider settings, or save the current ones")
+        .alert("Save Preset", isPresented: $naming) {
+            TextField("Name", text: $newName)
+            Button("Save") { settings.savePreset(named: newName) }
+                .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Saves every slider as it is now. Using an existing name replaces that preset.")
         }
     }
 }

@@ -36,6 +36,8 @@ struct MeterView: View {
                     Text("Listening to \(sources.map(\.displayName).joined(separator: " + "))")
                     Spacer()
                     LevelReadout(meter: controller.meter)
+                    PresetMenu(settings: flockSettings)
+                        .menuStyle(.borderlessButton)
                     Button {
                         withAnimation(.easeOut(duration: 0.2)) { showTuning.toggle() }
                     } label: {

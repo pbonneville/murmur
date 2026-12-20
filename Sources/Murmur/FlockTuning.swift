@@ -89,17 +89,83 @@ final class FlockSettings {
     private static let versionKey = "flockTuningVersion"
     private static let currentVersion = 4
 
+    /// Named snapshots of the tuning, in the order they were saved.
+    private(set) var presets: [Preset] = []
+    struct Preset: Identifiable {
+        var name: String
+        var tuning: FlockTuning
+        var id: String { name }
+    }
+    private static let presetsKey = "flockPresets"
+
     init() {
         tuning = Self.load()
         migrate()
+        loadPresets()
+    }
+
+    /// Name of the preset the current tuning matches, or nil if it's been
+    /// changed since ("Custom").
+    var currentPresetName: String? {
+        if tuning == FlockTuning() { return "Default" }
+        return presets.last { $0.tuning == tuning }?.name
+    }
+
+    func apply(_ preset: Preset) { tuning = preset.tuning }
+
+    /// Saves the current tuning under `name`, replacing a preset of that name.
+    func savePreset(named name: String) {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, name != "Default" else { return }
+        if let i = presets.firstIndex(where: { $0.name == name }) {
+            presets[i].tuning = tuning
+        } else {
+            presets.append(Preset(name: name, tuning: tuning))
+        }
+        savePresets()
+    }
+
+    func deletePreset(named name: String) {
+        presets.removeAll { $0.name == name }
+        savePresets()
+    }
+
+    private func loadPresets() {
+        guard let data = UserDefaults.standard.data(forKey: Self.presetsKey) else {
+            // First run with presets: keep the user's current tweaks as one.
+            if tuning != FlockTuning() { savePreset(named: "My tune") } else { savePresets() }
+            return
+        }
+        guard let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
+        presets = list.compactMap { entry in
+            guard let name = entry["name"] as? String,
+                  let values = entry["tuning"] as? [String: Any],
+                  let raw = try? JSONSerialization.data(withJSONObject: values),
+                  let tuning = Self.decode(raw) else { return nil }
+            return Preset(name: name, tuning: tuning)
+        }
+    }
+
+    private func savePresets() {
+        let list: [[String: Any]] = presets.compactMap { preset in
+            guard let data = try? JSONEncoder().encode(preset.tuning),
+                  let values = try? JSONSerialization.jsonObject(with: data) else { return nil }
+            return ["name": preset.name, "tuning": values]
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: list) {
+            UserDefaults.standard.set(data, forKey: Self.presetsKey)
+        }
+    }
+
+    private static func load() -> FlockTuning {
+        UserDefaults.standard.data(forKey: key).flatMap(decode) ?? FlockTuning()
     }
 
     /// Saved values laid over the current defaults, so knobs added in a
     /// newer version get their defaults instead of wiping saved tweaks.
-    private static func load() -> FlockTuning {
+    private static func decode(_ savedData: Data) -> FlockTuning? {
         let defaults = FlockTuning()
-        guard let savedData = UserDefaults.standard.data(forKey: key),
-              let saved = try? JSONSerialization.jsonObject(with: savedData) as? [String: Any],
+        guard let saved = try? JSONSerialization.jsonObject(with: savedData) as? [String: Any],
               let defaultData = try? JSONEncoder().encode(defaults),
               var merged = try? JSONSerialization.jsonObject(with: defaultData) as? [String: Any]
         else { return defaults }
