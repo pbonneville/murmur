@@ -1,5 +1,6 @@
 import QuartzCore
 import SwiftUI
+import AppKit
 
 /// Step 3 visual: the particle flock. Murmurates when it's quiet, gathers
 /// into a glowing orb while Claude talks.
@@ -22,10 +23,13 @@ struct FlockView: View {
     }
 
     private static func draw(_ s: FlockSimulation.Snapshot, tuning t: FlockTuning, in context: inout GraphicsContext, size: CGSize) {
-        let side = min(size.width, size.height)
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
-        // World radius 1 maps to 42% of the shorter side at depth 0.
-        let scale = CGFloat(side) * 0.42
+        // Sizes are relative to the screen, not the window, so the flock and
+        // orb look the same in any window and in a full-screen overlay.
+        // World radius 1 maps to 15.5% of the screen's height at depth 0
+        // (this matched the old window-based size on Paul's display).
+        let screenHeight = NSScreen.main?.frame.height ?? 1000
+        let scale = screenHeight * 0.155
         let cameraZ: Float = 3.2
         let color = Color(red: Double(t.colorRed), green: Double(t.colorGreen), blue: Double(t.colorBlue))
         let level = CGFloat(s.level)

@@ -33,7 +33,7 @@ struct TuningPanel: View {
                     slider("Max speed", \.maxSpeed, 0.1...2.5,
                            "The fastest a bird flies in the murmuration.")
                     slider("Roam radius", \.roamRadius, 0.4...1.6,
-                           "How big an area the flock wanders in.")
+                           "How big an area the flock wanders in, relative to the screen (1 = about a third of the screen's height across). Resizing the window doesn't change it.")
                     slider("Wall strength", \.boundaryWeight, 0...8,
                            "How firmly birds are turned back at the edge of the roam area.")
                     slider("Wander pull", \.wanderPull, 0...3,
@@ -49,7 +49,7 @@ struct TuningPanel: View {
                     slider("Fully gathered at", \.gatherFull, 0.05...1,
                            "Loudness at which the flock is pulled fully into the orb.")
                     slider("Orb size", \.orbRadius, 0.1...0.8,
-                           "Size of the orb.")
+                           "Size of the orb, relative to the screen. Resizing the window doesn't change it.")
                     slider("Voice shape reaction", \.voiceShape, 0...3,
                            "How much Claude's voice changes the orb's shape: it swells with loudness, surges outward on louder syllables, and its waves grow. 0 turns this off.")
                     slider("Orb spin", \.orbSpin, -2...2,
