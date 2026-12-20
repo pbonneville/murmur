@@ -45,8 +45,10 @@ struct FlockView: View {
         }
 
         // Particles, batched into depth bands: one Path per band is far
-        // cheaper than one fill per particle.
-        let bands = 4
+        // cheaper than one fill per particle. Brightness steps between bands,
+        // so use enough bands that a dot crossing from one to the next
+        // changes by under 3% (with 4 bands the 16% jump read as a flash).
+        let bands = 24
         var paths = Array(repeating: Path(), count: bands)
         let baseSize = CGFloat(t.particleSize) * (1 + CGFloat(t.loudSizeBoost) * level * gather)
         for p in s.positions {
