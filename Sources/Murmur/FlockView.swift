@@ -31,25 +31,27 @@ struct FlockView: View {
                 }
             }
         }
+        // Dragging the flock moves the window. Only left-drags on the flock
+        // itself land here: the rings and the buttons sit above and take
+        // their own drags and clicks, so a ring drag never moves the window.
+        .overlay {
+            WindowDragArea(ringRadii: settings.guidesVisible
+                ? [settings.tuning.orbRadius, settings.tuning.orbMaxRadius, settings.tuning.roamRadius]
+                    .map { ScreenSize.diameter(radius: $0) / 2 }
+                : [])
+        }
         .overlay {
             // With the guides on, drag a ring (or its handle) to resize it.
             if settings.guidesVisible {
                 GeometryReader { geo in
                     // Only the rings catch the mouse, so elsewhere a drag
                     // still moves the window.
-                    let frame = geo.frame(in: .global)
-                    let _ = GuideHitArea.update(center: CGPoint(x: frame.midX, y: frame.midY),
-                                                radii: [settings.tuning.orbRadius, settings.tuning.orbMaxRadius,
-                                                        settings.tuning.roamRadius].map { ScreenSize.diameter(radius: $0) / 2 })
                     Color.clear
                         .contentShape(GuideRings(diameters: [settings.tuning.orbRadius, settings.tuning.orbMaxRadius,
                                                              settings.tuning.roamRadius].map { ScreenSize.diameter(radius: $0) }))
                         .gesture(guideDrag(size: geo.size))
                 }
             }
-        }
-        .onChange(of: settings.guidesVisible) { _, visible in
-            if !visible { GuideHitArea.clear() }
         }
     }
 
@@ -280,26 +282,28 @@ private struct GuideRings: Shape {
     }
 }
 
-/// Where the size-guide rings are, in window coordinates (top-left origin),
-/// so the window can tell a ring drag from a window drag: a mouse-down on a
-/// ring must not move the window.
-@MainActor
-enum GuideHitArea {
-    private(set) static var center: CGPoint?
-    private(set) static var radii: [CGFloat] = []
-    /// How close to a ring counts as on it (matches the drag pick-up).
-    static let band: CGFloat = 18
+/// Moves the window when the flock is dragged. Takes left clicks only, so
+/// a right-click still reaches the flock's context menu.
+private struct WindowDragArea: NSViewRepresentable {
+    /// The size-guide rings' radii while they show: clicks near a ring are
+    /// left for the ring drag, as a second guard behind SwiftUI's own order.
+    let ringRadii: [CGFloat]
 
-    static func update(center: CGPoint, radii: [CGFloat]) {
-        self.center = center
-        self.radii = radii
+    final class DragView: NSView {
+        var ringRadii: [CGFloat] = []
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard NSApp.currentEvent?.type == .leftMouseDown,
+                  let hit = super.hitTest(point) else { return nil }
+            let local = convert(point, from: superview)
+            let d = hypot(local.x - bounds.midX, local.y - bounds.midY)
+            if ringRadii.contains(where: { abs($0 - d) < 18 }) { return nil }
+            return hit
+        }
+        override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+        override var mouseDownCanMoveWindow: Bool { false }
     }
 
-    static func clear() { center = nil }
-
-    static func contains(_ point: CGPoint) -> Bool {
-        guard let center else { return false }
-        let d = hypot(point.x - center.x, point.y - center.y)
-        return radii.contains { abs($0 - d) < band }
-    }
+    func makeNSView(context: Context) -> DragView { DragView() }
+    func updateNSView(_ view: DragView, context: Context) { view.ringRadii = ringRadii }
 }

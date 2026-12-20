@@ -27,9 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = "Murmur"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        // With no title bar to grab, drag the window by its background (the
-        // size-guide rings still catch their own drags).
-        window.isMovableByWindowBackground = true
+        // With no title bar to grab, drag the window by the flock (see
+        // WindowDragArea in FlockView).
+        window.isMovableByWindowBackground = false
         window.frosted = flockSettings.frostedGlass
         window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
@@ -145,19 +145,9 @@ final class MurmurWindow: NSWindow {
     // Esc reaches it.
     override var canBecomeKey: Bool { true }
 
-    private var dragsByBackground = true
-
-    // A mouse-down on a size-guide ring resizes the ring, so for that click
-    // the window must not move by its background.
-    override func sendEvent(_ event: NSEvent) {
-        if event.type == .leftMouseDown, let content = contentView {
-            let p = event.locationInWindow
-            let topLeft = CGPoint(x: p.x, y: content.bounds.height - p.y)
-            isMovableByWindowBackground = !GuideHitArea.contains(topLeft) && dragsByBackground
-        }
-        super.sendEvent(event)
-        if event.type == .leftMouseUp { isMovableByWindowBackground = dragsByBackground }
-    }
+    // The window moves by dragging the flock (WindowDragArea), not by
+    // isMovableByWindowBackground, so a drag on a size-guide ring or a
+    // control never moves it.
     override var canBecomeMain: Bool { true }
 
     func setMurmurOnly(_ on: Bool) {
@@ -172,16 +162,14 @@ final class MurmurWindow: NSWindow {
             backgroundColor = .clear
             hasShadow = false
             level = .floating
-            dragsByBackground = true
-            isMovableByWindowBackground = true
+            isMovableByWindowBackground = false
             collectionBehavior.insert([.canJoinAllSpaces, .fullScreenAuxiliary])
         } else {
             styleMask = Self.normalStyle
             applyNormalBackground()
             hasShadow = true
             level = .normal
-            dragsByBackground = true
-            isMovableByWindowBackground = true
+            isMovableByWindowBackground = false
             collectionBehavior.remove([.canJoinAllSpaces, .fullScreenAuxiliary])
             title = "Murmur"
         }
