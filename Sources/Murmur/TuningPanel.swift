@@ -36,6 +36,7 @@ struct TuningPanel: View {
                 description("Dashed circles for the orb and the flock's maximum area, labeled with their size on screen. Drag a ring or its dot to resize it.")
             }
             .padding(14)
+            .background(SlimScroller())
         }
         .frame(width: 290)
         .background(.ultraThinMaterial)
@@ -215,5 +216,37 @@ struct PresetMenu: View {
         }
         .fixedSize()
         .help("Switch between saved slider settings, or save the current ones")
+    }
+}
+
+/// Gives the panel's scroll view macOS's slim overlay scroll bar (light, at
+/// the right edge, shown while scrolling) instead of the wide one with a
+/// track that appears when "Show scroll bars" is set to always.
+private struct SlimScroller: NSViewRepresentable {
+    func makeNSView(context: Context) -> SlimScrollerView { SlimScrollerView() }
+    func updateNSView(_ nsView: SlimScrollerView, context: Context) { nsView.apply() }
+}
+
+final class SlimScrollerView: NSView {
+    private var observer: NSObjectProtocol?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        apply()
+        if observer == nil {
+            // macOS resets the style when the system preference changes.
+            observer = NotificationCenter.default.addObserver(
+                forName: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.apply() } }
+        }
+    }
+
+    func apply() {
+        DispatchQueue.main.async { [weak self] in
+            guard let scroll = self?.enclosingScrollView else { return }
+            scroll.scrollerStyle = .overlay
+            scroll.scrollerKnobStyle = .light
+            scroll.autohidesScrollers = true
+        }
     }
 }
