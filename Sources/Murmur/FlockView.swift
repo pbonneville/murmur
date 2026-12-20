@@ -145,7 +145,9 @@ struct FlockView: View {
                     // Depth fade: the very back of the flock is darkest, and
                     // dots brighten quickly as they come forward (a curve,
                     // not a straight line). 0 is flat, 1 the back nearly gone.
-                    let back = pow(1 - near, 3)
+                    // The farthest layer counts as fully back, so at 1 it
+                    // drops to about 4 percent.
+                    let back = pow(1 - Double(band) / Double(bands - 1), 3)
                     let depth = 1 - 0.96 * Double(t.depthFade) * back
                     let alpha = min(brightness * depth * (1 + 0.6 * k), 1)
                     context.fill(paths[(band * shadeCount + shade) * levels + lift],
