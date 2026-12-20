@@ -9,6 +9,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let settings: FlockSettings
     private let window: () -> NSWindow?
     private var item: NSStatusItem?
+    private static let autosaveName = "MurmurBird"
 
     init(settings: FlockSettings, window: @escaping () -> NSWindow?) {
         self.settings = settings
@@ -17,7 +18,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     func install() {
+        // Start near the clock rather than at the far left of the icons, where a
+        // full menu bar puts a new icon behind a MacBook's notch. If Paul
+        // Command-drags it elsewhere, macOS saves that and it wins.
+        UserDefaults.standard.register(defaults: ["NSStatusItem Preferred Position \(Self.autosaveName)": 220])
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.autosaveName = Self.autosaveName
         item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Murmur")
         let menu = NSMenu()
         menu.delegate = self
