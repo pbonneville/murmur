@@ -259,6 +259,12 @@ final class FlockSettings {
         }
     }
 
+    /// The tuning panel's open tab. Saved, not part of presets.
+    var tuningTab: TuningTab = UserDefaults.standard.string(forKey: "tuningTab")
+        .flatMap(TuningTab.init(rawValue:)) ?? .feel {
+        didSet { UserDefaults.standard.set(tuningTab.rawValue, forKey: "tuningTab") }
+    }
+
     /// Show outlines of the orb's and the flock's maximum size on screen.
     /// A view option, not part of the tuning or presets.
     var showSizeGuides: Bool = UserDefaults.standard.bool(forKey: "showSizeGuides") {

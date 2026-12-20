@@ -1,63 +1,96 @@
 import SwiftUI
 
-/// Live sliders for `FlockTuning`. Changes apply immediately and are saved.
+/// The tuning panel's tabs: one per settings group (the raw value is the
+/// group's title in lowercase), plus the developer aids.
+enum TuningTab: String, CaseIterable, Identifiable {
+    case feel, flock, orb, timing, look, listening, developer
+
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    var group: SettingGroup? { SettingsCatalog.groups.first { $0.title == title } }
+    var explanation: String {
+        group?.explanation ?? "Aids for setting things up. Off by default and not saved in presets."
+    }
+}
+
+/// Live sliders for `FlockTuning`, one section per tab. Changes apply
+/// immediately and are saved.
 struct TuningPanel: View {
     @Bindable var settings: FlockSettings
-    @AppStorage("advancedOpen") private var advancedOpen = false
+
+    private static let accent = Color(red: 0.95, green: 0.62, blue: 0.45)
 
     var body: some View {
-        ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+            // Always in view: presets, the tabs and the open tab's description.
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("Tuning").font(.headline)
                     Spacer()
                     Button("Reset") { settings.reset() }
+                        .help("Put every slider, in all tabs, back to the defaults")
                 }
                 PresetMenu(settings: settings, showButtons: true)
-
-                // The Feel dials up top; every individual slider under Advanced.
-                if let feel = SettingsCatalog.groups.first {
-                    section(feel.title, feel.explanation)
-                    ForEach(feel.settings) { settingSlider($0) }
-                }
-                DisclosureGroup(isExpanded: $advancedOpen) {
-                    advanced
-                } label: {
-                    Text("ADVANCED")
-                        .font(.system(size: 15, weight: .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(Color(red: 0.95, green: 0.62, blue: 0.45))
-                }
-                .padding(.top, 18)
-
-                ListeningSection()
-
-                section("Developer", "Aids for setting things up. Not saved in presets, and never shown in the murmur-only mode.")
-                Toggle("Show size guides", isOn: $settings.showSizeGuides)
-                    .toggleStyle(.checkbox)
-                description("Dashed circles for the orb and the flock's maximum area, labeled with their size on screen. Drag a ring or its dot to resize it.")
+                tabs
+                Text(settings.tuningTab.explanation)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
-            .background(SlimScroller())
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    tabContent
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(SlimScroller())
+            }
+            // A fresh scroll view per tab, so each one opens at its top.
+            .id(settings.tuningTab)
         }
         .frame(width: 290)
         .background(.ultraThinMaterial)
         .font(.caption)
     }
 
-    /// Every individual slider, grouped as before.
-    private var advanced: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(SettingsCatalog.groups.dropFirst()) { group in
-                section(group.title, group.explanation)
-                ForEach(group.settings) { info in
-                    // The color's red, green and blue are one color well.
-                    if info.key == "colorRed" {
-                        colorWell
-                    } else if !Self.colorKeys.contains(info.key) {
-                        settingSlider(info)
-                    }
+    /// The tabs, in two rows so every name is readable at the panel's width.
+    private var tabs: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 4), spacing: 4) {
+            ForEach(TuningTab.allCases) { tab in
+                let selected = settings.tuningTab == tab
+                Button { settings.tuningTab = tab } label: {
+                    Text(tab.title)
+                        .font(.system(size: 11, weight: selected ? .bold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .foregroundStyle(selected ? Color.black : Color.primary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                        .background(selected ? Self.accent : Color.white.opacity(0.08),
+                                    in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+    }
+
+    @ViewBuilder private var tabContent: some View {
+        if settings.tuningTab == .listening { ListeningControls() }
+        if settings.tuningTab == .developer {
+            Toggle("Show size guides", isOn: $settings.showSizeGuides)
+                .toggleStyle(.checkbox)
+            description("Dashed circles for the orb and the flock's maximum area, labeled with their size on screen. Drag a ring or its dot to resize it.")
+        }
+        ForEach(settings.tuningTab.group?.settings ?? []) { info in
+            // The color's red, green and blue are one color well.
+            if info.key == "colorRed" {
+                colorWell
+            } else if !Self.colorKeys.contains(info.key) {
+                settingSlider(info)
             }
         }
     }
@@ -68,25 +101,6 @@ struct TuningPanel: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.bottom, 4)
-    }
-
-    private func section(_ title: String, _ explanation: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title.uppercased())
-                .font(.system(size: 15, weight: .bold))
-                .tracking(1.2)
-                .foregroundStyle(Color(red: 0.95, green: 0.62, blue: 0.45))
-            Text(explanation)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-        .padding(.top, 18)
-        .padding(.bottom, 4)
     }
 
     private func settingSlider(_ info: SettingInfo) -> some View {
@@ -255,15 +269,11 @@ final class SlimScrollerView: NSView {
 
 /// Switches on listening to the user's own voice, picks the input, and shows
 /// the status (including when macOS microphone permission is off).
-private struct ListeningSection: View {
+private struct ListeningControls: View {
     @Bindable private var mic = MicListener.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("LISTENING")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.top, 18)
             Toggle("Bounce when I talk", isOn: $mic.enabled)
                 .toggleStyle(.checkbox)
             Picker("Input", selection: $mic.inputUID) {
@@ -284,9 +294,9 @@ private struct ListeningSection: View {
 
     private var statusText: String {
         switch mic.status {
-        case .off: "The flock bounces lightly while you talk, to show it's listening. Listening bounce (under Advanced, Flock) sets how much."
+        case .off: "Off."
         case .starting: "Waiting for microphone permission..."
-        case .listening: "Listening to \(mic.inputName). Only loudness is measured; nothing is recorded."
+        case .listening: "Listening to \(mic.inputName)."
         case .denied, .unavailable: mic.detail
         }
     }

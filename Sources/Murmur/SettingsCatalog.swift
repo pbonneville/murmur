@@ -23,7 +23,7 @@ struct SettingGroup: Sendable, Identifiable {
 
 enum SettingsCatalog {
     static let groups: [SettingGroup] = [
-        SettingGroup(title: "Feel", explanation: "The main dials. Calm to Chaotic and Tight to Loose each move a set of the sliders under Advanced together, in a blend that works, so you tune the feel instead of the physics.", settings: [
+        SettingGroup(title: "Feel", explanation: "The main dials. Calm to Chaotic and Tight to Loose each move a set of the sliders in the other tabs together, in a blend that works, so you tune the feel instead of the physics.", settings: [
             SettingInfo(key: "chaos", label: "Calm to Chaotic", min: 0, max: 1, isInteger: false,
                         help: "Left is slow and smooth with gentle, rare turns. Right is fast and restless with sharp turns and strong waves. Sets Min and Max speed, Wander speed, Turn wave, Density waves, Shape morph and Streams."),
             SettingInfo(key: "looseness", label: "Tight to Loose", min: 0, max: 1, isInteger: false,
@@ -72,8 +72,6 @@ enum SettingsCatalog {
                         help: "Bands of tightly packed birds that roll through the flock, the dark pulses of a real murmuration. 0 turns them off."),
             SettingInfo(key: "streams", label: "Streams", min: 0, max: 2, isInteger: false,
                         help: "Lanes of birds that flow past each other inside the flock, circling slowly while the flock keeps its shape. 0 turns them off."),
-            SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
-                        help: "When Murmur listens to your voice (the microphone, switched on in the app options), how much the flock swells and springs back while you talk, wherever it is. It never gathers into the orb; that stays Claude's. 0 turns the bounce off."),
             SettingInfo(key: "shapePull", label: "Shape pull", min: 0, max: 3, isInteger: false,
                         help: "When the flock is sent a shape (an SF Symbol, over MCP), how strongly the birds hold it: low is a loose hint they swirl around, high is a crisp outline. They keep moving either way."),
             SettingInfo(key: "drift", label: "Bird drift", min: 0, max: 1.5, isInteger: false,
@@ -119,7 +117,7 @@ enum SettingsCatalog {
             SettingInfo(key: "gatherRelease", label: "Release time (s)", min: 0.1, max: 8, isInteger: false,
                         help: "After the hold, how many seconds the orb takes to fade back into the murmuration. Higher is gentler."),
         ]),
-        SettingGroup(title: "Look", explanation: "The dots' size, brightness, glow and color (the number of dots is a main dial).", settings: [
+        SettingGroup(title: "Look", explanation: "The dots' size, brightness, glow and color (the number of dots is in the Feel tab).", settings: [
             SettingInfo(key: "particleSize", label: "Particle size", min: 0.5, max: 8, isInteger: false,
                         help: "Size of each particle."),
             SettingInfo(key: "loudSizeBoost", label: "Loud size boost", min: 0, max: 4, isInteger: false,
@@ -142,6 +140,10 @@ enum SettingsCatalog {
                         help: "How see-through the dots at the back of the flock are, so it looks deep. Only the farthest are darkest; dots brighten quickly as they come forward. 0 is flat, 1 makes the very back nearly vanish."),
             SettingInfo(key: "shimmer", label: "Shimmer", min: 0, max: 1.5, isInteger: false,
                         help: "A band of extra light that rolls through the flock with the density waves, like light catching wings. 0 turns it off."),
+        ]),
+        SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. Only loudness is measured; nothing is recorded.", settings: [
+            SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
+                        help: "How much the flock swells and springs back while you talk, when \"Bounce when I talk\" is on. 0 turns the bounce off."),
         ]),
     ]
 

@@ -260,6 +260,10 @@ final class MurmurMCP {
                     if let on = value as? Bool { settings.showSizeGuides = on; changed.append(key) } else { bad.append(key) }
                 case "tuningPanel":
                     if let on = value as? Bool { settings.showTuningPanel = on; changed.append(key) } else { bad.append(key) }
+                case "tuningTab":
+                    if let tab = (value as? String).flatMap({ TuningTab(rawValue: $0.lowercased()) }) {
+                        settings.tuningTab = tab; changed.append(key)
+                    } else { bad.append(key) }
                 case "murmurOnly":
                     if let on = value as? Bool { settings.murmurOnly = on; changed.append(key) } else { bad.append(key) }
                 case "shape":
@@ -385,6 +389,8 @@ final class MurmurMCP {
             "sourceChoices": SourceSelection.allCases.map(\.rawValue),
             "sizeGuides": settings.showSizeGuides,
             "tuningPanel": settings.showTuningPanel,
+            "tuningTab": settings.tuningTab.rawValue,
+            "tuningTabChoices": TuningTab.allCases.map(\.rawValue),
             "murmurOnly": settings.murmurOnly,
             "windowVisible": window()?.isVisible ?? false,
             "frostedGlass": settings.frostedGlass,
@@ -467,13 +473,14 @@ final class MurmurMCP {
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), tuningTab (which of the panel's tabs is open), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
                     "source": ["type": "string", "enum": ["duet", "desktop", "both"]],
                     "sizeGuides": ["type": "boolean"],
                     "tuningPanel": ["type": "boolean"],
+                    "tuningTab": ["type": "string", "enum": TuningTab.allCases.map(\.rawValue)],
                     "murmurOnly": ["type": "boolean"],
                     "windowVisible": ["type": "boolean"],
                     "frostedGlass": ["type": "boolean"],

@@ -46,7 +46,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `FlockSimulation.swift` | 3D starling flock blended with a spring to each particle's home on the orb. Each bird follows its 7 or so nearest neighbors (topological, like real starlings) and a shared heading; the flock is one flattened body that banks into its turns, morphs its outline, and carries turn waves, density waves and slow circulating streams across it. Uniform grid for neighbor lookup; about 1.5 ms per frame for 1,200 particles |
 | `FlockView.swift` | Steps the simulation each frame and draws it with SwiftUI Canvas (perspective, depth-banded brightness, additive glow) |
 | `FlockTuning.swift` | Every flock knob in one struct, saved between launches |
-| `TuningPanel.swift` | Live sliders for every knob (slider button at bottom right of the window), plus Reset |
+| `TuningPanel.swift` | Live sliders for every knob, one tab per section (slider button at bottom right of the window), plus Reset |
 | `MeterView.swift` | Window content: source picker, the flock, a small 0-100 readout, the tuning panel, and status and permission messages |
 | `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
 | `main.swift` | AppKit app delegate that owns the window |
@@ -83,7 +83,7 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 
 ## Talking to Murmur from Claude (MCP)
 
-While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the tuning panel, the size guides) and `show_size_guides`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
+While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the tuning panel and its open tab, the size guides) and `show_size_guides`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
 
 - **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in the repo folder and approve the `murmur` server when asked. From anywhere else: `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
 - **Claude Desktop:** run `scripts/make-extension.sh`, then double-click `build/Murmur.mcpb` (or drag it onto Claude Desktop's Settings, Extensions). It's a small bridge in `extension/` with no dependencies that forwards to the endpoint above, stays on this Mac, and opens Murmur in the background if it isn't running. No config files to edit.
