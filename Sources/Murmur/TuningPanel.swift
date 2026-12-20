@@ -71,7 +71,9 @@ struct TuningPanel: View {
                 slider("Band shear", \.bandShear, 0...2,
                        "Makes the top and bottom of the orb spin at different speeds, so particles flow past each other.")
                 slider("Swirl", \.swirl, 0...4,
-                       "Sideways drift of particles around the orb, on top of the spin.")
+                       "Sideways push around the orb, on top of the spin. Off by default: it smears the sphere out of shape.")
+                slider("Voice shape reaction", \.voiceShape, 0...3,
+                       "How much Claude's voice changes the orb's shape: it swells with loudness, surges outward on louder syllables, and its waves grow. 0 turns this off.")
                 slider("Ripple", \.ripple, 0...0.8,
                        "How much waves bulge the orb's surface in and out. Grows with the voice.")
                 slider("Ripple speed", \.rippleSpeed, 0...10,

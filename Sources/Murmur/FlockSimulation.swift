@@ -27,6 +27,9 @@ final class FlockSimulation {
     /// Accumulated orb rotation, so spin speed can follow the voice smoothly.
     private var spinAngle: Float = 0
     private var ripplePhase: Float = 0
+    /// Slow average of loudness; the voice's "onset" is how far the current
+    /// level jumps above it (louder syllables).
+    private var slowLevel: Float = 0
     private var lastTime: Double?
     private var time: Double = 0
 
@@ -111,7 +114,19 @@ final class FlockSimulation {
         // different rates (shear), and waves rippling over the surface.
         spinAngle += (t.orbSpin + t.spinWithVoice * level) * dt
         ripplePhase += t.rippleSpeed * dt
-        let rippleAmount = t.ripple * (0.25 + level)
+        slowLevel += (level - slowLevel) * (1 - exp(-dt / 0.6))
+        let onset = max(level - slowLevel, 0)
+
+        // Voice drives the geometry: the whole orb swells with loudness,
+        // surges outward on louder syllables, and the waves grow with it.
+        let react = t.voiceShape
+        let swell = 1 + react * (0.30 * level + 0.9 * onset)
+        let rippleAmount = t.ripple * (0.15 + 1.4 * react * level)
+        let spikeAmount = react * 0.35 * onset
+        // The wave pattern rotates as one rigid piece (base spin only). If it
+        // followed each particle's sheared rotation, the pattern would wind up
+        // tighter every second and the orb would drift into other shapes.
+        let cw = cos(spinAngle), sw = sin(spinAngle)
 
         let minSpeed = t.minSpeed * flockAmount
         let maxSpeed = t.maxSpeed * flockAmount + t.snapSpeed * g
@@ -160,10 +175,15 @@ final class FlockSimulation {
                 let angle = spinAngle * (1 + t.bandShear * u.y)
                 let ca = cos(angle), sa = sin(angle)
                 let turned = SIMD3(u.x * ca - u.z * sa, u.y, u.x * sa + u.z * ca)
+                // Where this particle sits on the rigidly rotating wave pattern.
+                let f = SIMD3(turned.x * cw + turned.z * sw, turned.y, -turned.x * sw + turned.z * cw)
                 let k = t.rippleDetail * Float.pi
-                let wave = sin(k * (turned.x * 0.8 + turned.y) + ripplePhase)
-                    + sin(k * (turned.z - turned.y * 0.5) - ripplePhase * 1.3)
-                let home = turned * (t.orbRadius * (1 + rippleAmount * 0.5 * wave))
+                let wave = sin(k * (f.x * 0.8 + f.y) + ripplePhase)
+                    + sin(k * (f.z - f.y * 0.5) - ripplePhase * 1.3)
+                // Sharper, finer peaks that flare on louder syllables.
+                let spike = pow(max(sin(k * 2.2 * (f.y + f.x * 0.6) - ripplePhase * 2), 0), 3)
+                let radius = t.orbRadius * swell * (1 + rippleAmount * 0.5 * wave + spikeAmount * spike)
+                let home = turned * radius
                 var pull = (home - p) * t.springStrength - v * t.springDamping
                 let tangent = SIMD3<Float>(-p.z, 0, p.x)
                 pull += tangent * t.swirl * (0.4 + level)

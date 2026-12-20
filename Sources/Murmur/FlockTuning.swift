@@ -46,7 +46,7 @@ struct FlockTuning: Codable, Equatable {
     var springStrength: Float = 250
     var springDamping: Float = 30
     /// Speed of the swirl around the orb's axis while talking.
-    var swirl: Float = 0.8
+    var swirl: Float = 0
     /// Slow rotation of the orb itself (radians per second).
     var orbSpin: Float = 0.35
     /// Extra spin at full loudness, so the orb visibly turns faster as
@@ -55,6 +55,9 @@ struct FlockTuning: Codable, Equatable {
     /// Bands of the orb spin at different speeds (top vs bottom), which
     /// makes particles flow past each other over the surface.
     var bandShear: Float = 0.7
+    /// How strongly the voice changes the orb's shape: swelling with
+    /// loudness, surging out on louder syllables, bigger waves. 0 = off.
+    var voiceShape: Float = 1.2
     /// Waves rippling across the orb's surface, scaled by loudness.
     var ripple: Float = 0.22
     var rippleSpeed: Float = 3.0
@@ -63,9 +66,9 @@ struct FlockTuning: Codable, Equatable {
     // MARK: Look
     var particleSize: Float = 2.0
     /// Extra particle size at full loudness (1 = double).
-    var loudSizeBoost: Float = 0.8
-    var quietBrightness: Float = 0.55
-    var loudBrightness: Float = 1.0
+    var loudSizeBoost: Float = 0.3
+    var quietBrightness: Float = 0.7
+    var loudBrightness: Float = 0.9
     /// Soft glow behind the orb while talking.
     var glow: Float = 0.7
     var colorRed: Float = 0.95
@@ -84,7 +87,7 @@ final class FlockSettings {
     }
 
     private static let versionKey = "flockTuningVersion"
-    private static let currentVersion = 3
+    private static let currentVersion = 4
 
     init() {
         tuning = Self.load()
@@ -119,6 +122,14 @@ final class FlockSettings {
             if tuning.gatherAttack == 0.25 { tuning.gatherAttack = new.gatherAttack }
             if tuning.springStrength == 10 { tuning.springStrength = new.springStrength }
             if tuning.springDamping == 3.5 { tuning.springDamping = new.springDamping }
+        }
+        if version < 4 {
+            let new = FlockTuning()
+            // The voice now shows in the shape, so color and size change less.
+            if tuning.swirl == 0.8 { tuning.swirl = new.swirl }
+            if tuning.loudSizeBoost == 0.8 { tuning.loudSizeBoost = new.loudSizeBoost }
+            if tuning.quietBrightness == 0.55 { tuning.quietBrightness = new.quietBrightness }
+            if tuning.loudBrightness == 1.0 { tuning.loudBrightness = new.loudBrightness }
         }
         UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
