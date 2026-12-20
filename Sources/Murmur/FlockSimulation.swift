@@ -114,7 +114,7 @@ final class FlockSimulation {
         let rippleAmount = t.ripple * (0.25 + level)
 
         let minSpeed = t.minSpeed * flockAmount
-        let maxSpeed = t.maxSpeed * flockAmount + t.maxSpeed * 3 * g
+        let maxSpeed = t.maxSpeed * flockAmount + t.snapSpeed * g
 
         let neighborR2 = t.neighborRadius * t.neighborRadius
         let sepR = max(t.separationRadius, 0.0001)

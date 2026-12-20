@@ -33,16 +33,18 @@ struct FlockTuning: Codable, Equatable {
     /// Loudness (0...1) where gathering starts and where it is complete.
     var gatherStart: Float = 0.05
     var gatherFull: Float = 0.30
-    /// How fast the flock gathers when speech starts.
-    var gatherAttack: Float = 0.25
+    /// How fast the flock gathers when speech starts (smaller = snappier).
+    var gatherAttack: Float = 0.06
+    /// Top speed of particles while flying into the orb.
+    var snapSpeed: Float = 7.0
     /// After the voice drops below `gatherStart`, keep the orb together this
     /// long before releasing. Bridges the short pauses between words.
     var gatherHold: Float = 1.2
     /// How slowly the orb comes apart into the murmuration after the hold.
     var gatherRelease: Float = 3.0
     /// Spring pulling each particle to its spot on the orb.
-    var springStrength: Float = 10
-    var springDamping: Float = 3.5
+    var springStrength: Float = 250
+    var springDamping: Float = 30
     /// Speed of the swirl around the orb's axis while talking.
     var swirl: Float = 0.8
     /// Slow rotation of the orb itself (radians per second).
@@ -82,7 +84,7 @@ final class FlockSettings {
     }
 
     private static let versionKey = "flockTuningVersion"
-    private static let currentVersion = 2
+    private static let currentVersion = 3
 
     init() {
         tuning = Self.load()
@@ -111,6 +113,12 @@ final class FlockSettings {
         let version = UserDefaults.standard.integer(forKey: Self.versionKey)
         if version < 2, tuning.gatherRelease == 1.5 {
             tuning.gatherRelease = FlockTuning().gatherRelease
+        }
+        if version < 3 {
+            let new = FlockTuning()
+            if tuning.gatherAttack == 0.25 { tuning.gatherAttack = new.gatherAttack }
+            if tuning.springStrength == 10 { tuning.springStrength = new.springStrength }
+            if tuning.springDamping == 3.5 { tuning.springDamping = new.springDamping }
         }
         UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
