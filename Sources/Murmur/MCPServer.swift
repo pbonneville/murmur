@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Network
 import QuartzCore
@@ -164,10 +165,12 @@ final class MCPServer: @unchecked Sendable {
 final class MurmurMCP {
     private let settings: FlockSettings
     private let capture: CaptureController
+    private let window: () -> NSWindow?
 
-    init(settings: FlockSettings, capture: CaptureController) {
+    init(settings: FlockSettings, capture: CaptureController, window: @escaping () -> NSWindow?) {
         self.settings = settings
         self.capture = capture
+        self.window = window
     }
 
     func handle(_ body: Data) -> Data? {
@@ -257,6 +260,19 @@ final class MurmurMCP {
                     if let on = value as? Bool { settings.showSizeGuides = on; changed.append(key) } else { bad.append(key) }
                 case "tuningPanel":
                     if let on = value as? Bool { settings.showTuningPanel = on; changed.append(key) } else { bad.append(key) }
+                case "window":
+                    if let w = window(), let f = value as? [String: Any] {
+                        var frame = w.frame
+                        if let v = (f["width"] as? NSNumber)?.doubleValue { frame.size.width = v }
+                        if let v = (f["height"] as? NSNumber)?.doubleValue {
+                            frame.origin.y += frame.size.height - v  // keep the top edge put
+                            frame.size.height = v
+                        }
+                        if let v = (f["x"] as? NSNumber)?.doubleValue { frame.origin.x = v }
+                        if let v = (f["y"] as? NSNumber)?.doubleValue { frame.origin.y = v }
+                        w.setFrame(frame, display: true, animate: false)
+                        changed.append(key)
+                    } else { bad.append(key) }
                 default:
                     bad.append(key)
                 }
@@ -325,6 +341,10 @@ final class MurmurMCP {
             "sourceChoices": SourceSelection.allCases.map(\.rawValue),
             "sizeGuides": settings.showSizeGuides,
             "tuningPanel": settings.showTuningPanel,
+            "window": window().map { w -> [String: Int] in
+                let f = w.frame
+                return ["x": Int(f.minX), "y": Int(f.minY), "width": Int(f.width), "height": Int(f.height)]
+            } ?? [:],
             "status": status,
             "voiceLevel": Int((capture.meter.level(at: CACurrentMediaTime()) * 100).rounded()),
         ]
@@ -383,13 +403,18 @@ final class MurmurMCP {
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
                     "source": ["type": "string", "enum": ["duet", "desktop", "both"]],
                     "sizeGuides": ["type": "boolean"],
                     "tuningPanel": ["type": "boolean"],
+                    "window": [
+                        "type": "object",
+                        "properties": ["x": ["type": "number"], "y": ["type": "number"],
+                                       "width": ["type": "number"], "height": ["type": "number"]],
+                    ],
                 ],
             ],
         ],

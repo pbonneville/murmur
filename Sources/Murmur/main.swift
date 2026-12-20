@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Target state for later steps (shapes, MCP commands). Unused in step 1.
     private let scene = OrbScene()
     private var window: NSWindow?
+    static let frameName = "MurmurWindow"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(
@@ -22,11 +23,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = "Murmur"
-        window.contentView = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
-        window.center()
-        window.setFrameAutosaveName("MurmurWindow")
+        let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
+        // Don't let SwiftUI resize the window to fit its content (opening the
+        // tuning panel, a relaunch): the window keeps the size Paul gave it.
+        hosting.sizingOptions = []
+        window.contentView = hosting
+        window.minSize = NSSize(width: 240, height: 200)
+        // Reopen at the last size and position. The frame is saved on every
+        // move and resize, so it survives a kill or crash, not only a quit.
+        if !window.setFrameUsingName(Self.frameName) { window.center() }
+        window.setFrameAutosaveName(Self.frameName)
         window.makeKeyAndOrderFront(nil)
         self.window = window
+
+        for name in [NSWindow.didResizeNotification, NSWindow.didMoveNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    window.saveFrame(usingName: Self.frameName)
+                    UserDefaults.standard.synchronize()
+                }
+            }
+        }
 
         NSApp.activate()
         controller.start()
@@ -35,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Lets Claude change settings and presets mid-conversation (localhost only).
     private func startMCPServer() {
-        let mcp = MurmurMCP(settings: flockSettings, capture: controller)
+        let mcp = MurmurMCP(settings: flockSettings, capture: controller, window: { [weak self] in self?.window })
         let saved = UserDefaults.standard.integer(forKey: "mcpPort")
         let port = (1...65535).contains(saved) ? UInt16(saved) : MCPServer.defaultPort
         do {
