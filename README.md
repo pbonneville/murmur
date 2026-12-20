@@ -37,7 +37,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `AppAudioCapture.swift` | `SCStream` filtered to the selected apps; computes RMS per audio buffer |
 | `LevelMeter.swift` | Converts RMS to dB, maps it to 0...1, and smooths it with time-based attack and release. Thread-safe; any renderer reads `level()` every frame |
 | `CaptureController.swift` | Sources and selection, permission, finding the apps, rebuilding the stream when one launches or quits |
-| `FlockSimulation.swift` | 3D starling flock blended with a spring to each particle's home on the orb. Each bird follows its 7 or so nearest neighbors (topological, like real starlings) and a shared heading; the flock is one flattened body that banks into its turns, morphs its outline, and carries turn waves and density waves across it. Uniform grid for neighbor lookup; about 1.5 ms per frame for 1,200 particles |
+| `FlockSimulation.swift` | 3D starling flock blended with a spring to each particle's home on the orb. Each bird follows its 7 or so nearest neighbors (topological, like real starlings) and a shared heading; the flock is one flattened body that banks into its turns, morphs its outline, and carries turn waves, density waves and slow circulating streams across it. Uniform grid for neighbor lookup; about 1.5 ms per frame for 1,200 particles |
 | `FlockView.swift` | Steps the simulation each frame and draws it with SwiftUI Canvas (perspective, depth-banded brightness, additive glow) |
 | `FlockTuning.swift` | Every flock knob in one struct, saved between launches |
 | `TuningPanel.swift` | Live sliders for every knob (slider button at bottom right of the window), plus Reset |

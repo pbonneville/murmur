@@ -199,7 +199,22 @@ final class FlockSimulation {
                 // along the turn direction bunches birds into bands that
                 // travel across the body.
                 let pulse = sin(body.waveNumber * simd_dot(rel, waveDir) - body.wavePhase)
-                let want = h * body.speed * (1 + 0.35 * t.densityWaves * pulse)
+                var want = h * body.speed * (1 + 0.35 * t.densityWaves * pulse)
+                // Streams: a slow circulating current within the sheet (a few
+                // counter-rotating cells from a stream function), so lanes of
+                // birds flow past each other while the body keeps its shape.
+                if t.streams > 0 {
+                    let sa = simd_dot(rel, body.forward) / body.halfLength
+                    let sb = simd_dot(rel, body.across) / body.halfWidth
+                    let ka = Float.pi * 1.0, kb = Float.pi * 1.5
+                    let pa = ka * sa + body.streamPhase
+                    let pb = kb * sb - 0.7 * body.streamPhase
+                    // psi = sin(pa) * sin(pb); velocity = (dpsi/db, -dpsi/da).
+                    let ua = sin(pa) * cos(pb) * kb / body.halfWidth
+                    let ub = -cos(pa) * sin(pb) * ka / body.halfLength
+                    let flow = (body.forward * ua + body.across * ub) * (body.halfWidth / Float.pi)
+                    want += flow * body.speed * t.streams * 1.6
+                }
                 flock += (want - v) * t.wanderPull * 2
 
                 // Keep to the body's outline: a flattened ellipsoid around the
@@ -411,6 +426,7 @@ final class FlockSimulation {
         var phase: Float
         var waveNumber: Float
         var wavePhase: Float
+        var streamPhase: Float
     }
 
     /// Turns the shared heading toward a slowly wandering direction (and back
@@ -483,7 +499,8 @@ final class FlockSimulation {
             morph: t.shapeMorph,
             phase: Float(time.truncatingRemainder(dividingBy: 10_000)) * (0.35 + 2 * t.wanderSpeed),
             waveNumber: 2.2 * Float.pi / halfWidth,
-            wavePhase: Float(time.truncatingRemainder(dividingBy: 10_000)) * 4.5)
+            wavePhase: Float(time.truncatingRemainder(dividingBy: 10_000)) * 4.5,
+            streamPhase: Float(time.truncatingRemainder(dividingBy: 10_000)) * (0.12 + t.wanderSpeed))
     }
 
     /// The shared heading as it was `secondsAgo` (newest if no history).

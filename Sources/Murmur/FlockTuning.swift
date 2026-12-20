@@ -42,6 +42,8 @@ struct FlockTuning: Codable, Equatable {
     var shapeMorph: Float = 0.8
     /// Bands of density rolling through the flock.
     var densityWaves: Float = 1.0
+    /// Lanes of birds streaming past each other inside the flock.
+    var streams: Float = 1.0
 
     // MARK: Gathering into the orb (when Claude talks)
     var orbRadius: Float = 0.38
