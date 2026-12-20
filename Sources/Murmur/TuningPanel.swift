@@ -59,7 +59,7 @@ struct TuningPanel: View {
                 slider("Hold after voice stops (s)", \.gatherHold, 0...5,
                        "How long the orb stays together after the voice goes quiet. Bridges pauses between words.")
                 slider("Release time (s)", \.gatherRelease, 0.1...8,
-                       "After the hold, how slowly the orb comes apart into the murmuration. Higher is gentler.")
+                       "After the hold, how many seconds the orb takes to fade back into the murmuration. Higher is gentler.")
 
                 section("Orb shape and motion (when Claude talks)")
                 slider("Orb size", \.orbRadius, 0.1...0.8,

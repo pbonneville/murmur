@@ -51,8 +51,15 @@ final class FlockSimulation {
         if level > t.gatherStart { lastVoiceTime = time }
         // Hold the orb together through short pauses between words.
         if time - lastVoiceTime < Double(t.gatherHold) { target = max(target, gather) }
-        let tau = max(target > gather ? t.gatherAttack : t.gatherRelease, 0.01)
-        gather += (target - gather) * (1 - exp(-dt / tau))
+        if target > gather {
+            // Snap in: fast exponential approach.
+            gather += (target - gather) * (1 - exp(-dt / max(t.gatherAttack, 0.01)))
+        } else {
+            // Let go: an even fade over `gatherRelease` seconds, so the flock
+            // is fully free at the end instead of lingering half-pinned on a
+            // long exponential tail.
+            gather = max(target, gather - dt / max(t.gatherRelease, 0.05))
+        }
 
         if dt > 0 { integrate(dt: dt, level: level, t: t) }
         return Snapshot(positions: positions, gather: gather, level: level)
@@ -93,8 +100,15 @@ final class FlockSimulation {
         let n = positions.count
         buildGrid(t: t)
 
+        // Flock and orb blend linearly by gather, as before. The spring's
+        // stiffness also scales with gather² (and damping with gather, which
+        // keeps it equally well damped), so it is fully stiff for the snap
+        // into the orb but softens during the release. Otherwise the stiff
+        // spring keeps pinning the flock long after Claude stops.
         let g = gather
         let flockAmount = 1 - g
+        let springK = t.springStrength * g * g
+        let springC = t.springDamping * g
         let w = Float(2 * Double.pi * Double(t.wanderSpeed) * time)
         let wanderTarget = SIMD3<Float>(
             sin(w * 0.7),
@@ -129,7 +143,7 @@ final class FlockSimulation {
         let cw = cos(spinAngle), sw = sin(spinAngle)
 
         let minSpeed = t.minSpeed * flockAmount
-        let maxSpeed = t.maxSpeed * flockAmount + t.snapSpeed * g
+        let maxSpeed = t.maxSpeed * flockAmount + t.snapSpeed * g * g
 
         let neighborR2 = t.neighborRadius * t.neighborRadius
         let sepR = max(t.separationRadius, 0.0001)
@@ -184,7 +198,7 @@ final class FlockSimulation {
                 let spike = pow(max(sin(k * 2.2 * (f.y + f.x * 0.6) - ripplePhase * 2), 0), 3)
                 let radius = t.orbRadius * swell * (1 + rippleAmount * 0.5 * wave + spikeAmount * spike)
                 let home = turned * radius
-                var pull = (home - p) * t.springStrength - v * t.springDamping
+                var pull = (home - p) * springK - v * springC
                 let tangent = SIMD3<Float>(-p.z, 0, p.x)
                 pull += tangent * t.swirl * (0.4 + level)
                 acc += pull * g
