@@ -46,7 +46,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let visible = window()?.isVisible ?? false
-        menu.addItem(action(visible ? "Hide Murmur Window" : "Show Murmur Window", #selector(toggleWindow)))
+        // In murmur-only mode the flock is the window, so there's nothing
+        // separate to hide; Show stays for when the window has been hidden.
+        if !visible {
+            menu.addItem(action("Show Murmur Window", #selector(toggleWindow)))
+        } else if !settings.murmurOnly {
+            menu.addItem(action("Hide Murmur Window", #selector(toggleWindow)))
+        }
         let murmur = action("Murmur-Only", #selector(toggleMurmurOnly))
         murmur.state = settings.murmurOnly ? .on : .off
         menu.addItem(murmur)
