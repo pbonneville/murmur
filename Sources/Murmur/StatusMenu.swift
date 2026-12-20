@@ -16,7 +16,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private static func birdImage() -> NSImage {
         let image = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { rect in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
-            ctx.addPath(BirdShape.path(in: rect.insetBy(dx: 0.5, dy: 0.5)))
+            let r = rect.insetBy(dx: 1, dy: 1)
+            ctx.addPath(BirdShape.outline(in: r))
+            ctx.setStrokeColor(.black)
+            ctx.setLineWidth(BirdShape.lineWidth(in: r))
+            ctx.setLineJoin(.round)
+            ctx.strokePath()
+            ctx.addPath(BirdShape.eye(in: r))
             ctx.setFillColor(.black)
             ctx.fillPath()
             return true

@@ -1,33 +1,60 @@
 import CoreGraphics
 
-/// Murmur's bird: an original silhouette of a starling in flight, facing
-/// right, with one wing raised. Used for the app icon (rendered by
-/// scripts/make-icon.swift) and the menu bar icon, so the two match.
+/// Murmur's bird: an original line drawing of a small bird in flight,
+/// facing right, with a raised rounded wing, a forked tail and an eye.
+/// Used for the app icon (rendered by scripts/make-icon.sh) and the menu
+/// bar icon, so the two match.
 enum BirdShape {
-    /// The bird fitted in `rect` (y up), keeping its proportions.
-    static func path(in rect: CGRect) -> CGPath {
-        let s = min(rect.width, rect.height)
-        let ox = rect.midX - s / 2, oy = rect.midY - s / 2
+    /// The bird's outline fitted in `rect` (y up): one closed shape (body
+    /// and wing merged), ready to stroke.
+    static func outline(in rect: CGRect) -> CGPath {
+        body(in: rect).union(wing(in: rect))
+    }
+
+    /// The eye, a small dot to fill.
+    static func eye(in rect: CGRect) -> CGPath {
+        let f = frame(rect)
+        let r = 0.028 * f.s
+        let c = f.p(0.735, 0.60)
+        return CGPath(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r), transform: nil)
+    }
+
+    /// Stroke width that suits the bird drawn in `rect`.
+    static func lineWidth(in rect: CGRect) -> CGFloat { min(rect.width, rect.height) * 0.065 }
+
+    private struct Frame {
+        let ox: CGFloat, oy: CGFloat, s: CGFloat
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
+    }
 
+    private static func frame(_ rect: CGRect) -> Frame {
+        let s = min(rect.width, rect.height)
+        return Frame(ox: rect.midX - s / 2, oy: rect.midY - s / 2, s: s)
+    }
+
+    private static func body(in rect: CGRect) -> CGPath {
+        let f = frame(rect)
         let path = CGMutablePath()
-        // Body: beak, head, back, tail, belly.
-        path.move(to: p(0.97, 0.47))                                   // beak tip
-        path.addLine(to: p(0.84, 0.53))                                // top of beak
-        path.addCurve(to: p(0.70, 0.52), control1: p(0.81, 0.60), control2: p(0.73, 0.60)) // crown
-        path.addCurve(to: p(0.40, 0.44), control1: p(0.62, 0.47), control2: p(0.50, 0.46)) // back
-        path.addLine(to: p(0.10, 0.50))                                // tail, upper tip
-        path.addLine(to: p(0.22, 0.40))                                // tail notch
-        path.addLine(to: p(0.08, 0.33))                                // tail, lower tip
-        path.addCurve(to: p(0.56, 0.32), control1: p(0.28, 0.30), control2: p(0.42, 0.27)) // belly
-        path.addCurve(to: p(0.84, 0.45), control1: p(0.70, 0.36), control2: p(0.78, 0.40)) // breast to chin
+        path.move(to: f.p(0.95, 0.58))                                                  // beak tip
+        path.addCurve(to: f.p(0.82, 0.65), control1: f.p(0.90, 0.61), control2: f.p(0.86, 0.64))
+        path.addCurve(to: f.p(0.60, 0.63), control1: f.p(0.79, 0.79), control2: f.p(0.61, 0.79)) // round head
+        path.addCurve(to: f.p(0.42, 0.46), control1: f.p(0.58, 0.54), control2: f.p(0.50, 0.48)) // back
+        path.addLine(to: f.p(0.13, 0.39))                                               // upper tail tip
+        path.addLine(to: f.p(0.26, 0.30))                                               // tail fork
+        path.addLine(to: f.p(0.16, 0.17))                                               // lower tail tip
+        path.addCurve(to: f.p(0.66, 0.36), control1: f.p(0.38, 0.13), control2: f.p(0.57, 0.20)) // belly
+        path.addCurve(to: f.p(0.83, 0.54), control1: f.p(0.74, 0.44), control2: f.p(0.78, 0.51)) // breast, chin
         path.closeSubpath()
+        return path
+    }
 
-        // Raised wing: sweeps up and back from the shoulder, swept tip.
-        path.move(to: p(0.66, 0.47))
-        path.addCurve(to: p(0.30, 0.90), control1: p(0.58, 0.66), control2: p(0.44, 0.82)) // leading edge
-        path.addCurve(to: p(0.38, 0.62), control1: p(0.36, 0.80), control2: p(0.36, 0.70)) // tip back down
-        path.addCurve(to: p(0.46, 0.44), control1: p(0.40, 0.54), control2: p(0.42, 0.48)) // trailing edge
+    private static func wing(in rect: CGRect) -> CGPath {
+        let f = frame(rect)
+        let path = CGMutablePath()
+        path.move(to: f.p(0.60, 0.52))                                                  // shoulder, inside the body
+        path.addCurve(to: f.p(0.40, 0.90), control1: f.p(0.62, 0.72), control2: f.p(0.50, 0.86))
+        path.addCurve(to: f.p(0.29, 0.82), control1: f.p(0.34, 0.93), control2: f.p(0.28, 0.88)) // rounded tip
+        path.addCurve(to: f.p(0.44, 0.40), control1: f.p(0.31, 0.66), control2: f.p(0.37, 0.50))
         path.closeSubpath()
         return path
     }

@@ -39,11 +39,18 @@ func render(size: Int) -> Data {
     }
 
     // The bird, soft white with a faint warm glow.
-    let birdRect = CGRect(x: tile.minX + tile.width * 0.28, y: tile.minY + tile.height * 0.22,
+    let birdRect = CGRect(x: tile.minX + tile.width * 0.26, y: tile.minY + tile.height * 0.20,
                           width: tile.width * 0.62, height: tile.height * 0.62)
     ctx.setShadow(offset: .zero, blur: s * 0.04, color: CGColor(srgbRed: 1, green: 0.45, blue: 0.40, alpha: 0.55))
-    ctx.addPath(BirdShape.path(in: birdRect))
-    ctx.setFillColor(CGColor(srgbRed: 0.97, green: 0.95, blue: 0.93, alpha: 1))
+    // A line drawing, like the menu bar icon.
+    let white = CGColor(srgbRed: 0.97, green: 0.95, blue: 0.93, alpha: 1)
+    ctx.addPath(BirdShape.outline(in: birdRect))
+    ctx.setStrokeColor(white)
+    ctx.setLineWidth(BirdShape.lineWidth(in: birdRect) * 0.85)
+    ctx.setLineJoin(.round)
+    ctx.strokePath()
+    ctx.addPath(BirdShape.eye(in: birdRect))
+    ctx.setFillColor(white)
     ctx.fillPath()
     ctx.restoreGState()
 
