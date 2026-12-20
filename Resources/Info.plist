@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>When you switch on listening, the flock bounces lightly while you talk. Murmur only measures how loud you are; nothing is recorded or sent anywhere.</string>
     <key>CFBundleName</key>
     <string>Murmur</string>
     <key>CFBundleDisplayName</key>

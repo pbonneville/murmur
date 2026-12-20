@@ -36,6 +36,9 @@ final class FlockSimulation {
     /// Slow average of loudness; the voice's "onset" is how far the current
     /// level jumps above it (louder syllables).
     private var slowLevel: Float = 0
+    /// The user's voice, smoothed, and this frame's bounce from it.
+    private var slowListen: Float = 0
+    private var listenKick: Float = 0
     private var lastTime: Double?
     /// Simulation time: runs at Speed × real time, drives all the motion.
     private var time: Double = 0
@@ -72,7 +75,8 @@ final class FlockSimulation {
     private var cellCount: [Int32] = []
     private var sorted: [Int32] = []
 
-    func step(now: Double, level: Float, tuning t: FlockTuning, shape: [SIMD2<Float>]? = nil) -> Snapshot {
+    func step(now: Double, level: Float, tuning t: FlockTuning, shape: [SIMD2<Float>]? = nil,
+              listen: Float = 0) -> Snapshot {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
         setShape(shape)
         let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 30.0))
@@ -100,6 +104,10 @@ final class FlockSimulation {
 
         // Blend toward real time as the flock gathers, so the orb snaps in,
         // spins and ripples at its normal pace whatever the Speed.
+        // The user's voice: a light bounce, strongest at the start of each
+        // word (louder than the last moment), never a gather.
+        slowListen += (listen - slowListen) * (1 - exp(-dt / 0.4))
+        listenKick = t.listenBounce * (0.35 * listen + 2.0 * max(listen - slowListen, 0))
         let stepDT = min(simDT + (dt - simDT) * gather, 1.0 / 30.0)
         time += Double(stepDT)
         if stepDT > 0 { integrate(dt: stepDT, level: level, t: t) }
@@ -313,6 +321,12 @@ final class FlockSimulation {
                     let target = shapeTargets[i] * shapeScale
                     let toward = (target - p) * 12 - v * 2
                     flock = flock * (1 - 0.92 * hold) + toward * t.shapePull * shapeBlend
+                }
+                // Listening: a light bounce outward from the flock's center
+                // and up through the sheet, wherever the birds are.
+                if listenKick > 0.0005 {
+                    let out = rel / max(simd_length(rel), 0.05)
+                    flock += (out * 2.2 + body.up * 1.4) * listenKick
                 }
                 acc += flock * flockAmount
             }

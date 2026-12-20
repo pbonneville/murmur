@@ -268,6 +268,19 @@ final class MurmurMCP {
                     } else if let name = value as? String, settings.formShape(symbol: name) {
                         changed.append(key)
                     } else { bad.append(key) }
+                case "listenToMe":
+                    if let on = value as? Bool { MicListener.shared.enabled = on; changed.append(key) } else { bad.append(key) }
+                case "micInput":
+                    if let name = value as? String {
+                        let wanted = name.trimmingCharacters(in: .whitespaces)
+                        if wanted.isEmpty || wanted.lowercased() == "default" {
+                            MicListener.shared.inputUID = ""; changed.append(key)
+                        } else if let input = MicListener.inputs().first(where: {
+                            $0.uid == wanted || $0.name.localizedCaseInsensitiveCompare(wanted) == .orderedSame
+                        }) {
+                            MicListener.shared.inputUID = input.uid; changed.append(key)
+                        } else { bad.append(key) }
+                    } else { bad.append(key) }
                 case "glassBlur":
                     if let v = (value as? NSNumber)?.doubleValue { settings.glassBlur = min(max(v, 0), 1); changed.append(key) } else { bad.append(key) }
                 case "frostedGlass":
@@ -376,6 +389,12 @@ final class MurmurMCP {
             "windowVisible": window()?.isVisible ?? false,
             "frostedGlass": settings.frostedGlass,
             "glassBlur": settings.glassBlur,
+            "listenToMe": MicListener.shared.enabled,
+            "micInput": MicListener.shared.inputName,
+            "micInputs": ["Default input"] + MicListener.inputs().map(\.name),
+            "micStatus": MicListener.shared.status.rawValue
+                + (MicListener.shared.detail.isEmpty ? "" : ": " + MicListener.shared.detail),
+            "micLevel": Int((MicListener.shared.meter.level(at: CACurrentMediaTime()) * 100).rounded()),
             "shape": settings.shapeName ?? "",
             "window": window().map { w -> [String: Int] in
                 let f = w.frame
@@ -444,12 +463,12 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, and the current voice level (0-100).",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning panel are showing, whether murmur-only mode is on, the capture status, the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from), micStatus and micLevel (0-100).",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (show the slider panel), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), frostedGlass (the normal window's background: see-through frosted glass, or solid black when false), glassBlur (how much the frosted glass blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -460,6 +479,8 @@ final class MurmurMCP {
                     "windowVisible": ["type": "boolean"],
                     "frostedGlass": ["type": "boolean"],
                     "glassBlur": ["type": "number", "minimum": 0, "maximum": 1],
+                    "listenToMe": ["type": "boolean"],
+                    "micInput": ["type": "string"],
                     "shape": ["type": "string"],
                     "window": [
                         "type": "object",

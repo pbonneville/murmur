@@ -30,6 +30,8 @@ struct TuningPanel: View {
                 }
                 .padding(.top, 18)
 
+                ListeningSection()
+
                 section("Developer", "Aids for setting things up. Not saved in presets, and never shown in the murmur-only mode.")
                 Toggle("Show size guides", isOn: $settings.showSizeGuides)
                     .toggleStyle(.checkbox)
@@ -247,6 +249,45 @@ final class SlimScrollerView: NSView {
             scroll.scrollerStyle = .overlay
             scroll.scrollerKnobStyle = .light
             scroll.autohidesScrollers = true
+        }
+    }
+}
+
+/// Switches on listening to the user's own voice, picks the input, and shows
+/// the status (including when macOS microphone permission is off).
+private struct ListeningSection: View {
+    @Bindable private var mic = MicListener.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("LISTENING")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .padding(.top, 18)
+            Toggle("Bounce when I talk", isOn: $mic.enabled)
+                .toggleStyle(.checkbox)
+            Picker("Input", selection: $mic.inputUID) {
+                Text("Default input").tag("")
+                ForEach(MicListener.inputs(), id: \.uid) { Text($0.name).tag($0.uid) }
+            }
+            .disabled(!mic.enabled)
+            Text(statusText)
+                .foregroundStyle(mic.status == .denied || mic.status == .unavailable ? .orange : .secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if mic.status == .denied {
+                Button("Open Microphone Settings") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+                }
+            }
+        }
+    }
+
+    private var statusText: String {
+        switch mic.status {
+        case .off: "The flock bounces lightly while you talk, to show it's listening. Listening bounce (under Advanced, Flock) sets how much."
+        case .starting: "Waiting for microphone permission..."
+        case .listening: "Listening to \(mic.inputName). Only loudness is measured; nothing is recorded."
+        case .denied, .unavailable: mic.detail
         }
     }
 }

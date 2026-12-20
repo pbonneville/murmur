@@ -50,6 +50,9 @@ struct FlockTuning: Codable, Equatable {
     var drift: Float = 0.42430556
     /// How strongly birds hold a shape sent to the flock (0 is a faint hint).
     var shapePull: Float = 1.5
+    /// How much the user's own voice (the microphone, when listening is on)
+    /// makes the flock bounce. It never gathers the flock.
+    var listenBounce: Float = 0.3
 
     // MARK: Feel (the two big dials; each sets a blend of the sliders above)
     /// 0 calm (slow, smooth, rare turns) ... 1 chaotic (fast, restless).

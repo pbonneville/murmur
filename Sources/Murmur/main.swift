@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let frameName = "MurmurWindow"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MicListener.shared.startIfEnabled()
         let window = MurmurWindow(
             contentRect: NSRect(x: 0, y: 0, width: 560, height: 560),
             styleMask: MurmurWindow.normalStyle,

@@ -72,6 +72,8 @@ enum SettingsCatalog {
                         help: "Bands of tightly packed birds that roll through the flock, the dark pulses of a real murmuration. 0 turns them off."),
             SettingInfo(key: "streams", label: "Streams", min: 0, max: 2, isInteger: false,
                         help: "Lanes of birds that flow past each other inside the flock, circling slowly while the flock keeps its shape. 0 turns them off."),
+            SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
+                        help: "When Murmur listens to your voice (the microphone, switched on in the app options), how much the flock bounces while you talk, wherever it is. It never gathers into the orb; that stays Claude's. 0 turns the bounce off."),
             SettingInfo(key: "shapePull", label: "Shape pull", min: 0, max: 3, isInteger: false,
                         help: "When the flock is sent a shape (an SF Symbol, over MCP), how strongly the birds hold it: low is a loose hint they swirl around, high is a crisp outline. They keep moving either way."),
             SettingInfo(key: "drift", label: "Bird drift", min: 0, max: 1.5, isInteger: false,

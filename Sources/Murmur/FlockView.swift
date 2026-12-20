@@ -21,7 +21,8 @@ struct FlockView: View {
             let tuning = settings.tuning
             let guideAlpha = guideFade.step(now: now, visible: settings.guidesVisible)
             let snapshot = simulation.step(now: now, level: meter.level(at: now), tuning: tuning,
-                                           shape: settings.shapePoints)
+                                           shape: settings.shapePoints,
+                                           listen: MicListener.shared.meter.level(at: now))
             Canvas { context, size in
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
                 if guideAlpha > 0.001 {
