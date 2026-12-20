@@ -111,7 +111,7 @@ struct FlockView: View {
         // cheaper than one fill per particle.
         // One Path per (depth band, shade, shimmer level): each dot keeps its
         // own shade, and the shimmer lifts it in a few steps.
-        let bands = 6
+        let bands = 8
         let shadeCount = shades.count
         let levels = s.glints.isEmpty ? 1 : 4
         var paths = Array(repeating: Path(), count: bands * shadeCount * levels)
@@ -137,8 +137,10 @@ struct FlockView: View {
                     let k = Double(lift) / Double(max(levels - 1, 1)) * Double(t.shimmer)
                     let base = shades[shade]
                     let lit = k > 0 ? (base.blended(withFraction: min(0.4 * k, 1), of: .white) ?? base) : base
-                    // Farther dots fade by Depth fade (0 flat, 1 farthest faint).
-                    let depth = 1 - Double(t.depthFade) * (1 - near)
+                    // Farther dots fade by Depth fade along a curve, so the
+                    // fade ramps up with distance (0 flat; higher, the back
+                    // of the flock nearly vanishes).
+                    let depth = 0.04 + 0.96 * pow(near, 2 * Double(t.depthFade))
                     let alpha = min(brightness * depth * (1 + 0.6 * k), 1)
                     context.fill(paths[(band * shadeCount + shade) * levels + lift],
                                  with: .color(Color(nsColor: lit).opacity(alpha)))
