@@ -1,8 +1,9 @@
 import AppKit
+import Observation
 
-/// The icon by the clock: quick access to Murmur without its window, handy
-/// while recording (murmur-only mode, presets, the Feel dials). Everything
-/// here is also settable over MCP.
+/// The icon by the clock: quick access to Murmur's controls while in
+/// murmur-only mode, when there are no buttons on screen. It shows only
+/// while murmur-only mode is on. Everything here is also settable over MCP.
 @MainActor
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let settings: FlockSettings
@@ -22,6 +23,17 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.delegate = self
         item.menu = menu
         self.item = item
+        followMurmurOnly()
+    }
+
+    /// Show the icon only while murmur-only mode is on (set from anywhere:
+    /// the bottom bar, the menu, the icon itself or MCP).
+    private func followMurmurOnly() {
+        withObservationTracking {
+            item?.isVisible = settings.murmurOnly
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followMurmurOnly() }
+        }
     }
 
     /// Rebuilt each time it opens, so it always shows the current state.
