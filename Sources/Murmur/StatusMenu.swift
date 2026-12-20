@@ -69,7 +69,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(header("Feel"))
-        for key in ["chaos", "looseness", "timeScale"] {
+        for key in ["chaos", "looseness", "timeScale", "count"] {
             guard let info = SettingsCatalog.info(key) else { continue }
             let it = NSMenuItem()
             it.view = DialView(info: info, value: settings.value(key)) { [weak self] v in
@@ -119,7 +119,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 }
 
-/// A labeled slider inside the status menu, for one Feel dial.
+/// A labeled slider inside the status menu, for one main dial.
 private final class DialView: NSView {
     private let onChange: (Double) -> Void
 
@@ -132,6 +132,13 @@ private final class DialView: NSView {
         let slider = NSSlider(value: value, minValue: info.min, maxValue: info.max,
                               target: self, action: #selector(changed(_:)))
         slider.isContinuous = true
+        if info.isInteger {
+            // Whole steps of 100 (for the dots), so a drag doesn't restart
+            // the flock on every pixel.
+            slider.numberOfTickMarks = Int((info.max - info.min) / 100) + 1
+            slider.allowsTickMarkValuesOnly = true
+            slider.tickMarkPosition = .below
+        }
         slider.controlSize = .small
         slider.frame = NSRect(x: 18, y: 4, width: 204, height: 18)
         addSubview(label)
@@ -140,5 +147,12 @@ private final class DialView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    @objc private func changed(_ sender: NSSlider) { onChange(sender.doubleValue) }
+    private var last: Double?
+
+    @objc private func changed(_ sender: NSSlider) {
+        let v = sender.doubleValue
+        guard v != last else { return }
+        last = v
+        onChange(v)
+    }
 }

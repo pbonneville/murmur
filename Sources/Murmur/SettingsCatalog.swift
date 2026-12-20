@@ -23,13 +23,15 @@ struct SettingGroup: Sendable, Identifiable {
 
 enum SettingsCatalog {
     static let groups: [SettingGroup] = [
-        SettingGroup(title: "Feel", explanation: "Two big dials. Each moves a set of the sliders under Advanced together, in a blend that works, so you tune the feel instead of the physics.", settings: [
+        SettingGroup(title: "Feel", explanation: "The main dials. Calm to Chaotic and Tight to Loose each move a set of the sliders under Advanced together, in a blend that works, so you tune the feel instead of the physics.", settings: [
             SettingInfo(key: "chaos", label: "Calm to Chaotic", min: 0, max: 1, isInteger: false,
                         help: "Left is slow and smooth with gentle, rare turns. Right is fast and restless with sharp turns and strong waves. Sets Min and Max speed, Wander speed, Turn wave, Density waves, Shape morph and Streams."),
             SettingInfo(key: "looseness", label: "Tight to Loose", min: 0, max: 1, isInteger: false,
                         help: "Left moves as one tight body that turns together. Right lets each bird drift its own way in a looser, wider flock. Sets Alignment, Wander pull, Bird drift, Edge tightness and Body size."),
             SettingInfo(key: "timeScale", label: "Speed", min: 0.1, max: 2, isInteger: false,
                         help: "Plays the whole flock slower or faster, doing exactly what it's doing: 1 is normal, 0.5 is half speed, 2 is double. Leaves the other sliders alone, and the orb still answers the voice right away."),
+            SettingInfo(key: "count", label: "Dots", min: 200, max: 4000, isInteger: true,
+                        help: "How many dots (birds) there are. More looks richer but uses more CPU. Changing it starts the flock afresh."),
         ]),
         SettingGroup(title: "Flock", explanation: "How the dots move while Claude is quiet: the murmuration.", settings: [
             SettingInfo(key: "separationWeight", label: "Separation", min: 0, max: 8, isInteger: false,
@@ -115,9 +117,7 @@ enum SettingsCatalog {
             SettingInfo(key: "gatherRelease", label: "Release time (s)", min: 0.1, max: 8, isInteger: false,
                         help: "After the hold, how many seconds the orb takes to fade back into the murmuration. Higher is gentler."),
         ]),
-        SettingGroup(title: "Look", explanation: "Number of dots, their size, brightness, glow and color.", settings: [
-            SettingInfo(key: "count", label: "Count", min: 200, max: 4000, isInteger: true,
-                        help: "How many particles there are. More looks richer but uses more CPU."),
+        SettingGroup(title: "Look", explanation: "The dots' size, brightness, glow and color (the number of dots is a main dial).", settings: [
             SettingInfo(key: "particleSize", label: "Particle size", min: 0.5, max: 8, isInteger: false,
                         help: "Size of each particle."),
             SettingInfo(key: "loudSizeBoost", label: "Loud size boost", min: 0, max: 4, isInteger: false,
