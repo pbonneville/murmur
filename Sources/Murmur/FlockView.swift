@@ -27,6 +27,10 @@ struct FlockView: View {
                 if guideAlpha > 0.001 {
                     var c = context
                     c.opacity = guideAlpha
+                    // Drawn normally (not added onto the dots' light) with a
+                    // dark halo, so they stand out over the flock and the glass.
+                    c.blendMode = .normal
+                    c.addFilter(.shadow(color: .black.opacity(0.9), radius: 2))
                     Self.drawSizeGuides(tuning: tuning, in: &c, size: size)
                 }
             }
@@ -199,9 +203,11 @@ extension FlockView {
     static func drawSizeGuides(tuning t: FlockTuning, in context: inout GraphicsContext, size: CGSize) {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let guides: [(String, Float, Color)] = [
-            ("Flock (roam area)", t.roamRadius, .white.opacity(0.45)),
-            ("Orb at rest", t.orbRadius, Color(red: t.colorRed.cg, green: t.colorGreen.cg, blue: t.colorBlue.cg).opacity(0.9)),
-            ("Orb max (loud)", max(t.orbMaxRadius, t.orbRadius), Color(red: t.colorRed.cg, green: t.colorGreen.cg, blue: t.colorBlue.cg).opacity(0.55)),
+            // Fixed colors, not the dot color, so the rings, handles and
+            // labels stay readable whatever color the flock is.
+            ("Flock (roam area)", t.roamRadius, .white.opacity(0.8)),
+            ("Orb at rest", t.orbRadius, Color(red: 0.45, green: 0.85, blue: 1.0)),
+            ("Orb max (loud)", max(t.orbMaxRadius, t.orbRadius), Color(red: 1.0, green: 0.82, blue: 0.35)),
         ]
         for (name, radius, color) in guides {
             let r = ScreenSize.diameter(radius: radius) / 2
