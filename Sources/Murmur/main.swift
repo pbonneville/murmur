@@ -173,8 +173,28 @@ final class MurmurWindow: NSWindow {
             collectionBehavior.remove([.canJoinAllSpaces, .fullScreenAuxiliary])
             title = "Murmur"
         }
-        setFrame(frameRect(forContentRect: content), display: true)
+        var target = frameRect(forContentRect: content)
+        if !on {
+            // Back to the normal window: at least its minimum size (the
+            // panel may be open again), and fully on the visible screen.
+            target.size.width = max(target.width, minSize.width)
+            target.size.height = max(target.height, minSize.height)
+            target = Self.fit(target, on: screen ?? NSScreen.main)
+        }
+        setFrame(target, display: true)
         makeKeyAndOrderFront(nil)
+    }
+
+    /// Moves (and if needed shrinks) a frame so all of it is within the
+    /// screen's visible area, clear of the menu bar and the Dock.
+    static func fit(_ frame: NSRect, on screen: NSScreen?) -> NSRect {
+        guard let area = screen?.visibleFrame else { return frame }
+        var f = frame
+        f.size.width = min(f.width, area.width)
+        f.size.height = min(f.height, area.height)
+        f.origin.x = min(max(f.minX, area.minX), area.maxX - f.width)
+        f.origin.y = min(max(f.minY, area.minY), area.maxY - f.height)
+        return f
     }
 
     /// Frosted glass needs a see-through window; the blur itself is drawn
