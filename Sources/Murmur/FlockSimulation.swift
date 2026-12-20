@@ -22,6 +22,11 @@ final class FlockSimulation {
     /// Unit-sphere homes (the orb). Scaled by `orbRadius` at use.
     private var homes: [SIMD3<Float>] = []
     private var gather: Float = 0
+    /// Last time the voice was above `gatherStart` (for the hold).
+    private var lastVoiceTime: Double = -.infinity
+    /// Accumulated orb rotation, so spin speed can follow the voice smoothly.
+    private var spinAngle: Float = 0
+    private var ripplePhase: Float = 0
     private var lastTime: Double?
     private var time: Double = 0
 
@@ -39,7 +44,10 @@ final class FlockSimulation {
 
         // Smooth the gather amount separately from loudness so the flock
         // commits to "orb" or "murmuration" instead of flickering.
-        let target = smoothstep(t.gatherStart, t.gatherFull, level)
+        var target = smoothstep(t.gatherStart, t.gatherFull, level)
+        if level > t.gatherStart { lastVoiceTime = time }
+        // Hold the orb together through short pauses between words.
+        if time - lastVoiceTime < Double(t.gatherHold) { target = max(target, gather) }
         let tau = max(target > gather ? t.gatherAttack : t.gatherRelease, 0.01)
         gather += (target - gather) * (1 - exp(-dt / tau))
 
@@ -99,8 +107,11 @@ final class FlockSimulation {
         flockCenter /= Float(max(n, 1))
         let wanderPush = (wanderTarget - flockCenter) * t.wanderPull
 
-        let spin = Float(time) * t.orbSpin
-        let cosS = cos(spin), sinS = sin(spin)
+        // Orb motion: spin that speeds up with the voice, bands spinning at
+        // different rates (shear), and waves rippling over the surface.
+        spinAngle += (t.orbSpin + t.spinWithVoice * level) * dt
+        ripplePhase += t.rippleSpeed * dt
+        let rippleAmount = t.ripple * (0.25 + level)
 
         let minSpeed = t.minSpeed * flockAmount
         let maxSpeed = t.maxSpeed * flockAmount + t.maxSpeed * 3 * g
@@ -145,8 +156,14 @@ final class FlockSimulation {
 
             // Gathering into the orb (fades in while Claude talks).
             if g > 0.001 {
-                let h0 = homes[i] * t.orbRadius
-                let home = SIMD3(h0.x * cosS - h0.z * sinS, h0.y, h0.x * sinS + h0.z * cosS)
+                let u = homes[i]
+                let angle = spinAngle * (1 + t.bandShear * u.y)
+                let ca = cos(angle), sa = sin(angle)
+                let turned = SIMD3(u.x * ca - u.z * sa, u.y, u.x * sa + u.z * ca)
+                let k = t.rippleDetail * Float.pi
+                let wave = sin(k * (turned.x * 0.8 + turned.y) + ripplePhase)
+                    + sin(k * (turned.z - turned.y * 0.5) - ripplePhase * 1.3)
+                let home = turned * (t.orbRadius * (1 + rippleAmount * 0.5 * wave))
                 var pull = (home - p) * t.springStrength - v * t.springDamping
                 let tangent = SIMD3<Float>(-p.z, 0, p.x)
                 pull += tangent * t.swirl * (0.4 + level)

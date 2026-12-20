@@ -33,9 +33,13 @@ struct FlockTuning: Codable, Equatable {
     /// Loudness (0...1) where gathering starts and where it is complete.
     var gatherStart: Float = 0.05
     var gatherFull: Float = 0.30
-    /// How fast the flock gathers when speech starts, and releases after.
+    /// How fast the flock gathers when speech starts.
     var gatherAttack: Float = 0.25
-    var gatherRelease: Float = 1.5
+    /// After the voice drops below `gatherStart`, keep the orb together this
+    /// long before releasing. Bridges the short pauses between words.
+    var gatherHold: Float = 1.2
+    /// How slowly the orb comes apart into the murmuration after the hold.
+    var gatherRelease: Float = 3.0
     /// Spring pulling each particle to its spot on the orb.
     var springStrength: Float = 10
     var springDamping: Float = 3.5
@@ -43,6 +47,16 @@ struct FlockTuning: Codable, Equatable {
     var swirl: Float = 0.8
     /// Slow rotation of the orb itself (radians per second).
     var orbSpin: Float = 0.35
+    /// Extra spin at full loudness, so the orb visibly turns faster as
+    /// Claude talks louder.
+    var spinWithVoice: Float = 1.6
+    /// Bands of the orb spin at different speeds (top vs bottom), which
+    /// makes particles flow past each other over the surface.
+    var bandShear: Float = 0.7
+    /// Waves rippling across the orb's surface, scaled by loudness.
+    var ripple: Float = 0.22
+    var rippleSpeed: Float = 3.0
+    var rippleDetail: Float = 2.5
 
     // MARK: Look
     var particleSize: Float = 2.0
@@ -67,13 +81,38 @@ final class FlockSettings {
         didSet { save() }
     }
 
+    private static let versionKey = "flockTuningVersion"
+    private static let currentVersion = 2
+
     init() {
-        if let data = UserDefaults.standard.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode(FlockTuning.self, from: data) {
-            tuning = saved
-        } else {
-            tuning = FlockTuning()
+        tuning = Self.load()
+        migrate()
+    }
+
+    /// Saved values laid over the current defaults, so knobs added in a
+    /// newer version get their defaults instead of wiping saved tweaks.
+    private static func load() -> FlockTuning {
+        let defaults = FlockTuning()
+        guard let savedData = UserDefaults.standard.data(forKey: key),
+              let saved = try? JSONSerialization.jsonObject(with: savedData) as? [String: Any],
+              let defaultData = try? JSONEncoder().encode(defaults),
+              var merged = try? JSONSerialization.jsonObject(with: defaultData) as? [String: Any]
+        else { return defaults }
+        merged.merge(saved) { _, new in new }
+        guard let mergedData = try? JSONSerialization.data(withJSONObject: merged),
+              let tuning = try? JSONDecoder().decode(FlockTuning.self, from: mergedData)
+        else { return defaults }
+        return tuning
+    }
+
+    /// One-time updates to saved values when a default changes, applied only
+    /// if the user never moved that slider away from the old default.
+    private func migrate() {
+        let version = UserDefaults.standard.integer(forKey: Self.versionKey)
+        if version < 2, tuning.gatherRelease == 1.5 {
+            tuning.gatherRelease = FlockTuning().gatherRelease
         }
+        UserDefaults.standard.set(Self.currentVersion, forKey: Self.versionKey)
     }
 
     func reset() {
