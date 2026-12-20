@@ -7,78 +7,78 @@ import Observation
 /// `orbRadius` in the same units. Times are in seconds.
 struct FlockTuning: Codable, Equatable {
     // MARK: Particles
-    var count: Int = 1200
+    var count: Int = 600
 
     // MARK: Murmuration (when quiet)
     /// How far a bird looks for neighbors.
     var neighborRadius: Float = 0.16
     /// Birds closer than this push apart.
-    var separationRadius: Float = 0.08
+    var separationRadius: Float = 0.033169445
     /// Starlings track about 7 neighbors; more is smoother but slower.
-    var maxNeighbors: Int = 8
-    var separationWeight: Float = 3.0
-    var alignmentWeight: Float = 1.4
-    var cohesionWeight: Float = 0.9
-    var minSpeed: Float = 0.42
-    var maxSpeed: Float = 1.0
+    var maxNeighbors: Int = 2
+    var separationWeight: Float = 0.8945122
+    var alignmentWeight: Float = 2.151389
+    var cohesionWeight: Float = 0.0
+    var minSpeed: Float = 0.09927448
+    var maxSpeed: Float = 0.33016926
     /// Soft wall: birds past this distance from center are steered back.
-    var roamRadius: Float = 0.75
-    var boundaryWeight: Float = 2.5
+    var roamRadius: Float = 0.72229475
+    var boundaryWeight: Float = 5.7454166
     /// The flock as a whole follows a slowly wandering point, which gives
     /// the big sweeping motions of a murmuration.
-    var wanderPull: Float = 0.5
-    var wanderSpeed: Float = 0.11
+    var wanderPull: Float = 0.8736111
+    var wanderSpeed: Float = 0.063240625
     /// Starling look: the flock is one body shaped like a flattened,
     /// wide ellipsoid that travels along a shared heading and banks into its
     /// turns. `bodySize` is its half-width as a fraction of `roamRadius`.
-    var bodySize: Float = 0.75
+    var bodySize: Float = 0.74791664
     /// How thin the body is, like a sheet (0 = round, 1 = very flat).
     /// Banking tilts the sheet, so it thins into ribbons and opens out again.
-    var flatness: Float = 0.9
+    var flatness: Float = 0.23442708
     /// How firmly birds keep to the body's outline (sharp edges).
-    var edgeTightness: Float = 3.0
+    var edgeTightness: Float = 2.9555554
     /// Seconds a turn takes to sweep across the flock. 0 = all turn at once.
-    var turnWave: Float = 0.6
+    var turnWave: Float = 1.1597743
     /// How much the outline morphs into lobes and folds over time.
-    var shapeMorph: Float = 0.8
+    var shapeMorph: Float = 0.6921806
     /// Bands of density rolling through the flock.
-    var densityWaves: Float = 1.0
+    var densityWaves: Float = 0.6921806
     /// Lanes of birds streaming past each other inside the flock.
-    var streams: Float = 1.0
+    var streams: Float = 0.8402257
     /// Each bird's own slowly wandering drift, so it doesn't just copy the
     /// group. 0 (off) keeps the flock as tight as before.
-    var drift: Float = 0
+    var drift: Float = 0.42430556
     /// How strongly birds hold a shape sent to the flock (0 is a faint hint).
     var shapePull: Float = 1.5
 
     // MARK: Feel (the two big dials; each sets a blend of the sliders above)
     /// 0 calm (slow, smooth, rare turns) ... 1 chaotic (fast, restless).
-    var chaos: Float = 0.5
+    var chaos: Float = 0.24022569
     /// 0 tight (moves as one body) ... 1 loose (birds go their own way).
-    var looseness: Float = 0.5
+    var looseness: Float = 0.3263889
     /// How fast the flock moves, as a multiple of normal: same motion and
     /// shape, just slower or faster. 1 is normal.
-    var timeScale: Float = 1.0
+    var timeScale: Float = 0.7267031
 
     // MARK: Gathering into the orb (when Claude talks)
-    var orbRadius: Float = 0.38
+    var orbRadius: Float = 0.22535855
     /// Loudness (0...1) where gathering starts and where it is complete.
     var gatherStart: Float = 0.05
-    var gatherFull: Float = 0.30
+    var gatherFull: Float = 0.3
     /// How fast the flock gathers when speech starts (smaller = snappier).
     var gatherAttack: Float = 0.06
     /// Top speed of particles while flying into the orb.
     var snapSpeed: Float = 7.0
     /// After the voice drops below `gatherStart`, keep the orb together this
     /// long before releasing. Bridges the short pauses between words.
-    var gatherHold: Float = 2.5
+    var gatherHold: Float = 3.0
     /// How slowly the orb comes apart into the murmuration after the hold.
     var gatherRelease: Float = 3.0
     /// Spring pulling each particle to its spot on the orb.
-    var springStrength: Float = 250
-    var springDamping: Float = 30
+    var springStrength: Float = 250.0
+    var springDamping: Float = 30.0
     /// Speed of the swirl around the orb's axis while talking.
-    var swirl: Float = 0
+    var swirl: Float = 0.16270645
     /// Slow rotation of the orb itself (radians per second).
     var orbSpin: Float = 0.35
     /// Extra spin at full loudness, so the orb visibly turns faster as
@@ -89,7 +89,7 @@ struct FlockTuning: Codable, Equatable {
     var bandShear: Float = 0.7
     /// The largest the orb may grow when the voice swells it (world radius).
     /// Loud syllables approach this smoothly and never pass it.
-    var orbMaxRadius: Float = 1.0
+    var orbMaxRadius: Float = 0.44207853
     /// How strongly the voice changes the orb's shape: swelling with
     /// loudness, surging out on louder syllables, bigger waves. 0 = off.
     var voiceShape: Float = 1.2
@@ -99,25 +99,25 @@ struct FlockTuning: Codable, Equatable {
     var rippleDetail: Float = 2.5
 
     // MARK: Look
-    var particleSize: Float = 2.0
+    var particleSize: Float = 1.9840338
     /// Extra particle size at full loudness (1 = double).
     var loudSizeBoost: Float = 0.3
     var quietBrightness: Float = 0.7
     var loudBrightness: Float = 0.9
     /// Soft glow behind the orb while talking.
-    var glow: Float = 0.7
+    var glow: Float = 0.07760417
     var colorRed: Float = 1.0
-    var colorGreen: Float = 0.12
-    var colorBlue: Float = 0.1
+    var colorGreen: Float = 0.0
+    var colorBlue: Float = 0.0
     /// How far each dot's color strays from the picked color (hue,
     /// saturation, brightness), fixed per dot. 0 is one flat color.
-    var colorVariation: Float = 0.5
+    var colorVariation: Float = 0.06329861
     /// A band of extra light rolling through the flock with the density
     /// waves. 0 is off.
-    var shimmer: Float = 0.5
+    var shimmer: Float = 0.2736388
     /// How faint the back of the flock is (0 to 1); dots brighten quickly
     /// as they come forward.
-    var depthFade: Float = 0.9
+    var depthFade: Float = 0.5975174
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.
