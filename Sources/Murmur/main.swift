@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // WindowDragArea in FlockView).
         window.isMovableByWindowBackground = false
         window.frosted = flockSettings.frostedGlass
+        window.glassBlur = flockSettings.glassBlur
         window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
         // Don't let SwiftUI resize the window to fit its content (a
@@ -62,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
         flockSettings.onFrostedGlassChange = { [weak window] on in window?.frosted = on }
+        flockSettings.onGlassBlurChange = { [weak window] amount in window?.glassBlur = amount }
         let tuning = TuningWindow(settings: flockSettings, mainWindow: { [weak window] in window })
         flockSettings.onTuningPanelChange = { [weak tuning] open in tuning?.setOpen(open) }
         tuningWindow = tuning
@@ -129,6 +131,10 @@ final class MurmurWindow: NSWindow {
     var frosted = true {
         didSet { if !isMurmurOnly { applyNormalBackground() } }
     }
+    /// How much the glass blurs what's behind it: 0 is clear, 1 the most.
+    var glassBlur = 0.55 {
+        didSet { applyBlur() }
+    }
     /// No visible title bar: the frosted glass and flock fill the whole
     /// window, with the close/minimize/zoom buttons floating at the top left.
     static let normalStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
@@ -152,6 +158,7 @@ final class MurmurWindow: NSWindow {
             styleMask = [.borderless, .resizable]
             isOpaque = false
             backgroundColor = .clear
+            applyBlur()
             hasShadow = false
             level = .floating
             isMovableByWindowBackground = false
@@ -189,12 +196,35 @@ final class MurmurWindow: NSWindow {
         return f
     }
 
-    /// Frosted glass needs a see-through window; the blur itself is drawn
-    /// by the SwiftUI background.
+    /// Frosted glass needs a see-through window; the window server blurs
+    /// what's behind it, and SwiftUI draws a dark tint on top.
     func applyNormalBackground() {
         isOpaque = !frosted
         backgroundColor = frosted ? .clear : .windowBackgroundColor
+        applyBlur()
     }
+
+    /// Sets the blur on the window itself, as terminal apps do, instead of an
+    /// NSVisualEffectView, which in test captures came back much darker after
+    /// murmur-only mode. Check blur by eye: CGWindowList captures draw any
+    /// blurred background as the same flat gray, whatever is behind it.
+    /// The call isn't public; without it the glass is clear, just unblurred.
+    private func applyBlur() {
+        guard windowNumber > 0, let call = Self.setBlurRadius else { return }
+        let amount = frosted && !isMurmurOnly ? min(max(glassBlur, 0), 1) : 0
+        call(UInt32(windowNumber), Int32((30 * amount).rounded()))
+    }
+
+    private static let setBlurRadius: ((UInt32, Int32) -> Void)? = {
+        typealias Connection = @convention(c) () -> UInt32
+        typealias SetRadius = @convention(c) (UInt32, UInt32, Int32) -> Int32
+        let loaded = UnsafeMutableRawPointer(bitPattern: -2)  // RTLD_DEFAULT
+        guard let connection = dlsym(loaded, "CGSMainConnectionID"),
+              let setRadius = dlsym(loaded, "CGSSetWindowBackgroundBlurRadius") else { return nil }
+        let connect = unsafeBitCast(connection, to: Connection.self)
+        let set = unsafeBitCast(setRadius, to: SetRadius.self)
+        return { window, radius in _ = set(connect(), window, radius) }
+    }()
 }
 
 let app = NSApplication.shared

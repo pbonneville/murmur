@@ -34,12 +34,9 @@ struct MeterView: View {
         .background {
             if flockSettings.frostedGlass {
                 // Frosted glass: what's behind the window shows through,
-                // blurred, under a dark tint so the flock stays readable.
-                ZStack {
-                    FrostedGlass(amount: flockSettings.glassBlur)
-                    Color.black.opacity(0.35)
-                }
-                .ignoresSafeArea()
+                // blurred by the window itself (MurmurWindow.applyBlur),
+                // under a dark tint so the flock stays readable.
+                Color.black.opacity(0.45).ignoresSafeArea()
             } else {
                 Color.black.ignoresSafeArea()
             }
@@ -185,74 +182,6 @@ private struct PermissionView: View {
             }
         }
         .frame(maxWidth: 380)
-    }
-}
-
-/// A blur of whatever is behind the window. `amount` scales the system
-/// blur's radius (1 is the full system blur). The view stays fully opaque:
-/// fading it switches the blur off instead of softening it.
-private struct FrostedGlass: NSViewRepresentable {
-    let amount: Double
-
-    func makeNSView(context: Context) -> TunableBlurView {
-        let view = TunableBlurView()
-        view.material = .hudWindow
-        view.blendingMode = .behindWindow
-        view.state = .active
-        view.amount = amount
-        return view
-    }
-
-    func updateNSView(_ view: TunableBlurView, context: Context) {
-        view.amount = amount
-    }
-}
-
-/// NSVisualEffectView with an adjustable blur radius. AppKit offers no
-/// public control for it, so this scales the radius on the view's own
-/// backdrop layer; if that layer isn't found, the full system blur stays.
-final class TunableBlurView: NSVisualEffectView {
-    var amount: Double = 1 { didSet { if amount != oldValue { applyRadius() } } }
-    private var systemRadius: Double?
-
-    override func layout() {
-        super.layout()
-        applyRadius()
-    }
-
-    // AppKit builds (and rebuilds) the backdrop layer here, with the full
-    // system radius. A new view often gets no layout after that, as when
-    // leaving murmur-only mode, so the radius has to be set here too.
-    override func updateLayer() {
-        super.updateLayer()
-        applyRadius()
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        applyRadius()
-    }
-
-    private func applyRadius() {
-        guard let root = layer else { return }
-        for backdrop in Self.backdropLayers(in: root) {
-            guard let filters = backdrop.filters as? [NSObject] else { continue }
-            for filter in filters where (filter.value(forKey: "name") as? String) == "gaussianBlur" {
-                if systemRadius == nil {
-                    systemRadius = (filter.value(forKey: "inputRadius") as? NSNumber)?.doubleValue
-                }
-                guard let full = systemRadius else { continue }
-                filter.setValue(full * min(max(amount, 0), 1), forKey: "inputRadius")
-            }
-            // Filters are copied when set, so put the edited ones back.
-            backdrop.filters = filters
-        }
-    }
-
-    private static func backdropLayers(in layer: CALayer) -> [CALayer] {
-        var found = NSStringFromClass(type(of: layer)).contains("Backdrop") ? [layer] : []
-        for sub in layer.sublayers ?? [] { found += backdropLayers(in: sub) }
-        return found
     }
 }
 

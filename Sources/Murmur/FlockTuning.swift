@@ -289,10 +289,14 @@ final class FlockSettings {
     @ObservationIgnored var onTuningPanelChange: ((Bool) -> Void)?
 
     /// How much the frosted glass blurs what's behind the window: 0 is
-    /// clear glass, 1 is the full system blur. Saved, not part of presets.
+    /// clear glass, 1 is the heaviest blur. Saved, not part of presets.
     var glassBlur: Double = UserDefaults.standard.object(forKey: "glassBlur") as? Double ?? 0.55 {
-        didSet { UserDefaults.standard.set(glassBlur, forKey: "glassBlur") }
+        didSet {
+            UserDefaults.standard.set(glassBlur, forKey: "glassBlur")
+            if glassBlur != oldValue { onGlassBlurChange?(glassBlur) }
+        }
     }
+    @ObservationIgnored var onGlassBlurChange: ((Double) -> Void)?
 
     /// The app delegate restyles the window when murmur-only mode changes.
     @ObservationIgnored var onMurmurOnlyChange: ((Bool) -> Void)?
