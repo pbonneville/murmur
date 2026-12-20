@@ -56,6 +56,8 @@ enum SettingsCatalog {
                         help: "Loudness at which the flock is pulled fully into the orb."),
             SettingInfo(key: "orbRadius", label: "Orb size", min: 0.1, max: 0.8, isInteger: false,
                         help: "Size of the orb, relative to the screen. Resizing the window doesn't change it."),
+            SettingInfo(key: "orbMaxRadius", label: "Orb max size", min: 0.1, max: 1.4, isInteger: false,
+                        help: "The biggest the orb can get when Claude is loud. Louder syllables swell toward this and never pass it. Relative to the screen; never smaller than Orb size."),
             SettingInfo(key: "voiceShape", label: "Voice shape reaction", min: 0, max: 3, isInteger: false,
                         help: "How much Claude's voice changes the orb's shape: it swells with loudness, surges outward on louder syllables, and its waves grow. 0 turns this off."),
             SettingInfo(key: "orbSpin", label: "Orb spin", min: -2, max: 2, isInteger: false,

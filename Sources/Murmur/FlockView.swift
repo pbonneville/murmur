@@ -44,7 +44,8 @@ struct FlockView: View {
                 if draggingKey == nil {
                     // Pick the ring nearest where the drag started, if close.
                     let start = distance(drag.startLocation)
-                    let rings = [("orbRadius", settings.tuning.orbRadius), ("roamRadius", settings.tuning.roamRadius)]
+                    let rings = [("orbRadius", settings.tuning.orbRadius), ("orbMaxRadius", settings.tuning.orbMaxRadius),
+                                 ("roamRadius", settings.tuning.roamRadius)]
                         .map { ($0.0, abs(ScreenSize.diameter(radius: $0.1) / 2 - start)) }
                         .sorted { $0.1 < $1.1 }
                     guard let nearest = rings.first, nearest.1 < 18 else { return }
@@ -142,7 +143,8 @@ extension FlockView {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         let guides: [(String, Float, Color)] = [
             ("Flock (roam area)", t.roamRadius, .white.opacity(0.45)),
-            ("Orb", t.orbRadius, Color(red: t.colorRed.cg, green: t.colorGreen.cg, blue: t.colorBlue.cg).opacity(0.9)),
+            ("Orb at rest", t.orbRadius, Color(red: t.colorRed.cg, green: t.colorGreen.cg, blue: t.colorBlue.cg).opacity(0.9)),
+            ("Orb max (loud)", max(t.orbMaxRadius, t.orbRadius), Color(red: t.colorRed.cg, green: t.colorGreen.cg, blue: t.colorBlue.cg).opacity(0.55)),
         ]
         for (name, radius, color) in guides {
             let r = ScreenSize.diameter(radius: radius) / 2

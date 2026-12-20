@@ -55,6 +55,9 @@ struct FlockTuning: Codable, Equatable {
     /// Bands of the orb spin at different speeds (top vs bottom), which
     /// makes particles flow past each other over the surface.
     var bandShear: Float = 0.7
+    /// The largest the orb may grow when the voice swells it (world radius).
+    /// Loud syllables approach this smoothly and never pass it.
+    var orbMaxRadius: Float = 1.0
     /// How strongly the voice changes the orb's shape: swelling with
     /// loudness, surging out on louder syllables, bigger waves. 0 = off.
     var voiceShape: Float = 1.2

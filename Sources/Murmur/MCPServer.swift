@@ -344,6 +344,7 @@ final class MurmurMCP {
         }
         return ["currentPreset": settings.currentPresetName ?? "Custom", "groups": groups,
                 "onScreen": ["orbDiameter": ScreenSize.describe(radius: settings.tuning.orbRadius),
+                             "orbMaxDiameter": ScreenSize.describe(radius: max(settings.tuning.orbMaxRadius, settings.tuning.orbRadius)),
                              "flockMaxDiameter": ScreenSize.describe(radius: settings.tuning.roamRadius),
                              "sizeGuidesVisible": settings.showSizeGuides]]
     }

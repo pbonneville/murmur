@@ -141,6 +141,7 @@ final class FlockSimulation {
         // followed each particle's sheared rotation, the pattern would wind up
         // tighter every second and the orb would drift into other shapes.
         let cw = cos(spinAngle), sw = sin(spinAngle)
+        let headroom = max(t.orbMaxRadius - t.orbRadius, 0.001)
 
         let minSpeed = t.minSpeed * flockAmount
         let maxSpeed = t.maxSpeed * flockAmount + t.snapSpeed * g * g
@@ -201,7 +202,12 @@ final class FlockSimulation {
                     + sin(k * (f.z - f.y * 0.5) - ripplePhase * 1.3)
                 // Sharper, finer peaks that flare on louder syllables.
                 let spike = pow(max(sin(k * 2.2 * (f.y + f.x * 0.6) - ripplePhase * 2), 0), 3)
-                let radius = t.orbRadius * swell * (1 + rippleAmount * 0.5 * wave + spikeAmount * spike)
+                let raw = t.orbRadius * swell * (1 + rippleAmount * 0.5 * wave + spikeAmount * spike)
+                // Cap the swell at Orb max size with a soft knee: unchanged
+                // near the resting size, easing toward the max, never past it.
+                let knee = t.orbRadius + headroom * 0.6
+                let radius = raw <= knee ? raw
+                    : knee + headroom * 0.4 * tanh((raw - knee) / (headroom * 0.4))
                 let home = turned * radius
                 var pull = (home - p) * springK - v * springC
                 let tangent = SIMD3<Float>(-p.z, 0, p.x)
