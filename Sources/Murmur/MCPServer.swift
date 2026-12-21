@@ -412,10 +412,11 @@ final class MurmurMCP {
         case .capturing(let sources): status = "listening to " + sources.map(\.displayName).joined(separator: " and ")
         case .failed(let message): status = "failed: \(message)"
         }
+        // Not which folders: any local program can ask, and the names of the
+        // user's projects are only for the tuning window.
         let hooks = ClaudeHooks.read()
         var claudeHooks: [String: Any] = ["installed": hooks.installed, "enabled": hooks.enabled,
-                                          "everywhere": hooks.everywhere, "folders": hooks.folders,
-                                          "summary": hooks.summary]
+                                          "everywhere": hooks.everywhere, "folderCount": hooks.folders.count]
         if let heard = ClaudeActivity.shared.lastHeard {
             claudeHooks["lastHeardSecondsAgo"] = Int(CACurrentMediaTime() - heard)
         }
