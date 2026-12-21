@@ -93,6 +93,9 @@ struct TuningPanel: View {
             // The color's red, green and blue are one color well.
             if info.key == "colorRed" {
                 colorWell("Color", keys: Self.dotColor, help: "The particles' color. Click the swatch to pick one.")
+            } else if info.key == "shimmerRed" {
+                colorWell("Shimmer color", keys: Self.shimmerColor,
+                          help: "The color of the sparkle that rolls through the flock. Click the swatch to pick one.")
             } else if info.key == "backdropRed" {
                 colorWell("Backdrop color", keys: Self.backdropColor,
                           help: "The color of the round backdrop behind the dots. Click the swatch to pick one.")
@@ -130,7 +133,8 @@ struct TuningPanel: View {
 
     private static let dotColor = ["colorRed", "colorGreen", "colorBlue"]
     private static let backdropColor = ["backdropRed", "backdropGreen", "backdropBlue"]
-    private static let colorKeys = Set(dotColor + backdropColor)
+    private static let shimmerColor = ["shimmerRed", "shimmerGreen", "shimmerBlue"]
+    private static let colorKeys = Set(dotColor + shimmerColor + backdropColor)
 
     /// One standard color well for a color stored as three settings (red,
     /// green, blue), which is how presets and MCP see it.

@@ -125,6 +125,10 @@ struct FlockTuning: Codable, Equatable {
     /// A band of extra light rolling through the flock with the density
     /// waves. 0 is off.
     var shimmer: Float = 1.0403162
+    /// The color of that light.
+    var shimmerRed: Float = 1
+    var shimmerGreen: Float = 1
+    var shimmerBlue: Float = 1
     /// How faint the back of the flock is (0 to 1); dots brighten quickly
     /// as they come forward.
     var depthFade: Float = 0.8516813

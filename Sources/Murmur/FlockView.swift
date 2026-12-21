@@ -155,12 +155,17 @@ struct FlockView: View {
             paths[(band * shadeCount + shade) * levels + lift].addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
         }
         let brightness = Double(t.quietBrightness + (t.loudBrightness - t.quietBrightness) * s.level)
+        let sparkle = NSColor(srgbRed: CGFloat(t.shimmerRed), green: CGFloat(t.shimmerGreen),
+                              blue: CGFloat(t.shimmerBlue), alpha: 1)
+        // White lifts a dot plenty at 40 percent; a real color needs a
+        // stronger mix to show over the dot's own.
+        let sparkleMix = 0.4 + 0.5 * sparkle.saturationComponent
         for band in 0..<bands {
             for shade in 0..<shadeCount {
                 for lift in 0..<levels {
                     let k = Double(lift) / Double(max(levels - 1, 1)) * Double(t.shimmer)
                     let base = shades[shade]
-                    let lit = k > 0 ? (base.blended(withFraction: min(0.4 * k, 1), of: .white) ?? base) : base
+                    let lit = k > 0 ? (base.blended(withFraction: min(sparkleMix * k, 1), of: sparkle) ?? base) : base
                     // Depth fade: the back of the flock is darkest and the
                     // dots brighten gradually toward the front, so several
                     // layers read as darker. At 1: about 4, 9, 19, 31, 45,
