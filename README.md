@@ -99,9 +99,11 @@ With the plugin on, Murmur shows Claude Code's state as a temporary look over yo
 
 | Claude Code is | Murmur |
 |---|---|
-| Thinking or using tools | tightens, churns faster and breathes |
+| Thinking or using tools | turns blue, tightens, churns faster and breathes |
 | Waiting for you (a permission or a question) | turns amber and goes nearly still |
 | Done | drifts back to normal |
+
+The Flock tab of the tuning window shows whether the hooks are installed and heard from, which state is showing now, and a color for each. The colors are settings like any other, saved in presets (`workingRed`, `waitingRed` and so on over MCP).
 
 When Claude talks, the orb takes over as usual. With several sessions open, one that's waiting for you shows first. A wait ends only when the thing you were asked about is settled, not when another tool finishes alongside it. The hooks send only the state, the session's and subagent's ids and the tool's name, only to Murmur on this Mac, and do nothing when Murmur isn't running. A state that's never cleared times out: 5 minutes for thinking, 30 for waiting. The tool behind it is `set_claude_state`.
 

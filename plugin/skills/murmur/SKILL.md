@@ -23,6 +23,7 @@ Good places to start:
 | slower, faster | `timeScale` (the flock only; the orb keeps up with the voice) |
 | bigger flock, bigger orb | `roamRadius`, `orbRadius` and `orbMaxRadius` |
 | more or less bounce when Claude talks | `voiceBounce`, `voiceCurve`, `voiceFall`, `voiceShape` |
+| a different color while Claude Code works or waits | `workingRed`, `workingGreen`, `workingBlue`, and `waitingRed` and so on |
 | more or less bounce when the user talks | `listenBounce` for how far, `listenSnap` for how quickly (needs `listenToMe` on in the app options) |
 | holds the orb longer | `gatherHold`, then `gatherRelease` |
 | sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
@@ -42,4 +43,4 @@ Presets hold every slider. `save_preset` replaces a preset of the same name, `de
 
 ## What Claude Code is doing
 
-This plugin's hooks call `set_claude_state` on their own: the flock tightens and breathes while Claude works, turns amber and nearly still while it waits for the user, and goes back to normal when it's done. Don't call it yourself unless asked, for example to demonstrate it. If you do, finish with `done`, using the same `session`.
+This plugin's hooks call `set_claude_state` on their own: the flock turns blue, tightens and breathes while Claude works, turns amber and nearly still while it waits for the user, and goes back to normal when it's done. `claudeHooks` in `get_app_options` says whether the hooks are installed, on and heard from. Don't call it yourself unless asked, for example to demonstrate it. If you do, finish with `done`, using the same `session`.

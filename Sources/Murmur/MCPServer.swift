@@ -412,6 +412,13 @@ final class MurmurMCP {
         case .capturing(let sources): status = "listening to " + sources.map(\.displayName).joined(separator: " and ")
         case .failed(let message): status = "failed: \(message)"
         }
+        let hooks = ClaudeHooks.read()
+        var claudeHooks: [String: Any] = ["installed": hooks.installed, "enabled": hooks.enabled,
+                                          "everywhere": hooks.everywhere, "folders": hooks.folders,
+                                          "summary": hooks.summary]
+        if let heard = ClaudeActivity.shared.lastHeard {
+            claudeHooks["lastHeardSecondsAgo"] = Int(CACurrentMediaTime() - heard)
+        }
         return [
             "source": capture.selection.rawValue,
             "sourceChoices": SourceSelection.allCases.map(\.rawValue),
@@ -431,6 +438,7 @@ final class MurmurMCP {
                 + (MicListener.shared.detail.isEmpty ? "" : ": " + MicListener.shared.detail),
             "shape": settings.shapeName ?? "",
             "claudeState": ClaudeActivity.shared.state().rawValue,
+            "claudeHooks": claudeHooks,
             "window": frameReport(window()),
             "tuningWindow": frameReport(tuningWindow()),
             "status": status,
@@ -497,7 +505,7 @@ final class MurmurMCP {
         ],
         [
             "name": "set_claude_state",
-            "description": "Show what Claude Code is doing as a temporary look: thinking (the flock tightens, churns and breathes), waiting (for the user: nearly still and amber), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. agent (a subagent's id) and tool (a tool's name) say what a wait belongs to: thinking or resumed with a tool ends only that tool's wait, and without one ends all of that agent's. The current state is claudeState in get_app_options.",
+            "description": "Show what Claude Code is doing as a temporary look: thinking (the flock turns its working color, blue at first, tightens, churns and breathes), waiting (for the user: nearly still, in its waiting color, amber at first), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. agent (a subagent's id) and tool (a tool's name) say what a wait belongs to: thinking or resumed with a tool ends only that tool's wait, and without one ends all of that agent's. The current state is claudeState in get_app_options.",
             "inputSchema": [
                 "type": "object",
                 "properties": ["state": ["type": "string", "enum": ClaudeActivity.Report.allCases.map(\.rawValue)],
@@ -509,7 +517,7 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the normal window's background (windowBackground, windowBackgroundChoices), the capture status, the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the normal window's background (windowBackground, windowBackgroundChoices), the capture status, what Claude Code is doing (claudeState) and whether its hooks are installed, on and being heard from (claudeHooks; read only), the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [

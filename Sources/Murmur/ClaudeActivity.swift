@@ -35,6 +35,8 @@ final class ClaudeActivity {
         var updated: Double
     }
     private var sessions: [String: Session] = [:]
+    /// When anything last reported a state, or nil since Murmur opened.
+    private(set) var lastHeard: Double?
     /// With no word from a session for this long, drop its state, in case
     /// its "done" never came. Waiting for a person can take a lot longer.
     private static let thinkingLimit = 300.0, waitingLimit = 1800.0
@@ -45,6 +47,7 @@ final class ClaudeActivity {
     /// the user said no. `done` ends everything in the session.
     func report(_ report: Report, session id: String, agent: String = "", tool: String = "",
                 now: Double = CACurrentMediaTime()) {
+        lastHeard = now
         var s = sessions[id] ?? Session(updated: now)
         s.updated = now
         func endWaits() {
@@ -96,16 +99,25 @@ final class ClaudeActivity {
         var t = t
         // The orb keeps its own look.
         let thinking = thinking * (1 - gather), waiting = waiting * (1 - gather)
-        // Thinking: a tighter body, churning faster, with more sparkle.
+        // Thinking: its own color (blue at first), a tighter body, churning faster, with more
+        // sparkle. The color is what says it's Claude working and not a
+        // changed setting, so the shimmer becomes a paler tint of it.
         mix(&t.timeScale, max(min(t.timeScale * 2 + 0.4, 1.6), t.timeScale), thinking)
         mix(&t.bodySize, t.bodySize * 0.7, thinking)
         mix(&t.streams, max(t.streams, 1.8), thinking)
         mix(&t.shimmer, max(t.shimmer, 1), thinking)
-        // Waiting: nearly still, all amber, brightening and dimming slowly.
+        mix(&t.colorRed, t.workingRed, thinking)
+        mix(&t.colorGreen, t.workingGreen, thinking)
+        mix(&t.colorBlue, t.workingBlue, thinking)
+        mix(&t.colorVariation, 0.3, thinking)
+        mix(&t.shimmerRed, 0.6 + 0.4 * t.workingRed, thinking)
+        mix(&t.shimmerGreen, 0.6 + 0.4 * t.workingGreen, thinking)
+        mix(&t.shimmerBlue, 0.6 + 0.4 * t.workingBlue, thinking)
+        // Waiting: nearly still, all one color (amber at first), brightening and dimming slowly.
         mix(&t.timeScale, 0.05, waiting)
-        mix(&t.colorRed, 1, waiting)
-        mix(&t.colorGreen, 0.68, waiting)
-        mix(&t.colorBlue, 0.08, waiting)
+        mix(&t.colorRed, t.waitingRed, waiting)
+        mix(&t.colorGreen, t.waitingGreen, waiting)
+        mix(&t.colorBlue, t.waitingBlue, waiting)
         mix(&t.colorVariation, 0.15, waiting)
         mix(&t.shimmer, 0, waiting)
         mix(&t.quietBrightness, 0.75 + 0.25 * Float(sin(phase * 2 * .pi * 0.5)), waiting)

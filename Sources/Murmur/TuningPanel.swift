@@ -78,6 +78,10 @@ struct TuningPanel: View {
 
     @ViewBuilder private var tabContent: some View {
         if settings.tuningTab == .listening { ListeningControls() }
+        if settings.tuningTab == .flock {
+            ClaudeCodeSection(settings: settings, color: colorBinding)
+            Divider()
+        }
         if settings.tuningTab == .look {
             Picker("Window background", selection: $settings.windowBackground) {
                 ForEach(WindowBackground.allCases) { Text($0.title).tag($0) }
@@ -134,12 +138,20 @@ struct TuningPanel: View {
     private static let dotColor = ["colorRed", "colorGreen", "colorBlue"]
     private static let backdropColor = ["backdropRed", "backdropGreen", "backdropBlue"]
     private static let shimmerColor = ["shimmerRed", "shimmerGreen", "shimmerBlue"]
-    private static let colorKeys = Set(dotColor + shimmerColor + backdropColor)
+    private static let colorKeys = Set(dotColor + shimmerColor + backdropColor
+                                       + ClaudeCodeSection.workingColor + ClaudeCodeSection.waitingColor)
 
     /// One standard color well for a color stored as three settings (red,
     /// green, blue), which is how presets and MCP see it.
     private func colorWell(_ title: String, keys: [String], help: String) -> some View {
-        let color = Binding<Color>(
+        VStack(alignment: .leading, spacing: 2) {
+            ColorPicker(title, selection: colorBinding(keys), supportsOpacity: false)
+            description(help)
+        }
+    }
+
+    private func colorBinding(_ keys: [String]) -> Binding<Color> {
+        Binding<Color>(
             get: {
                 Color(.sRGB, red: settings.value(keys[0]), green: settings.value(keys[1]),
                       blue: settings.value(keys[2]))
@@ -150,10 +162,6 @@ struct TuningPanel: View {
                               keys[1]: Double(c.greenComponent),
                               keys[2]: Double(c.blueComponent)])
             })
-        return VStack(alignment: .leading, spacing: 2) {
-            ColorPicker(title, selection: color, supportsOpacity: false)
-            description(help)
-        }
     }
 
     private func binding(_ key: String, step: Double? = nil) -> Binding<Double> {
@@ -163,6 +171,81 @@ struct TuningPanel: View {
                     let snapped = (v / step).rounded() * step
                     if snapped != settings.value(key) { settings.set([key: snapped]) }
                 })
+    }
+}
+
+/// What Claude Code's hooks are up to: whether they're installed and being
+/// heard, and the states they report, each with its color.
+struct ClaudeCodeSection: View {
+    let settings: FlockSettings
+    let color: ([String]) -> Binding<Color>
+    @State private var hooks = ClaudeHooks.read()
+
+    static let restingColor = ["colorRed", "colorGreen", "colorBlue"]
+    static let workingColor = ["workingRed", "workingGreen", "workingBlue"]
+    static let waitingColor = ["waitingRed", "waitingGreen", "waitingBlue"]
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            let now = CACurrentMediaTime()
+            let state = ClaudeActivity.shared.state(now: now)
+            let heard = ClaudeActivity.shared.lastHeard.map { now - $0 }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: hooks.enabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(hooks.enabled ? .green : .orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Claude Code hooks").font(.system(size: 11, weight: .bold))
+                        Text(hooks.summary + " " + Self.heardText(heard))
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .help(hooks.folders.joined(separator: "\n"))
+                if !hooks.installed {
+                    Text("To install, type this in Claude Code:\n/plugin install murmur --marketplace pbonneville/murmur")
+                        .textSelection(.enabled)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                row("Resting", "Nothing's running. The Look tab's color.", Self.restingColor, on: state == .idle)
+                row("Working", "Thinking or using tools: tighter and faster.", Self.workingColor, on: state == .thinking)
+                row("Waiting for you", "A question or permission: nearly still.", Self.waitingColor, on: state == .waiting)
+            }
+        }
+        .task {
+            // Pick up the plugin being installed or switched on meanwhile.
+            while !Task.isCancelled {
+                hooks = ClaudeHooks.read()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
+    }
+
+    private func row(_ title: String, _ detail: String, _ keys: [String], on: Bool) -> some View {
+        ColorPicker(selection: color(keys), supportsOpacity: false) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(on ? color(keys).wrappedValue : Color.white.opacity(0.15))
+                    .frame(width: 7, height: 7)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(on ? title + " (now)" : title).fontWeight(on ? .bold : .regular)
+                    Text(detail).font(.system(size: 10)).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .accessibilityLabel(title + " color")
+    }
+
+    static func heardText(_ seconds: Double?) -> String {
+        guard let seconds else { return "Nothing heard since Murmur opened." }
+        switch seconds {
+        case ..<10: return "Heard from just now."
+        case ..<120: return "Last heard from \(Int(seconds)) seconds ago."
+        case ..<7200: return "Last heard from \(Int(seconds / 60)) minutes ago."
+        default: return "Last heard from \(Int(seconds / 3600)) hours ago."
+        }
     }
 }
 
