@@ -339,6 +339,14 @@ final class MurmurMCP {
             }
             return ("The flock is forming \"\(name)\". Shape pull is \(settings.tuning.shapePull); clear_shape lets it go.", false)
 
+        case "set_claude_state":
+            guard let report = (args["state"] as? String).flatMap(ClaudeActivity.Report.init(rawValue:)) else {
+                return ("Pass \"state\": thinking, waiting, resumed or done.", true)
+            }
+            let session = (args["session"] as? String).map { String($0.prefix(100)) } ?? ""
+            ClaudeActivity.shared.report(report, session: session)
+            return ("Showing: \(ClaudeActivity.shared.state().rawValue).", false)
+
         case "clear_shape":
             settings.clearShape()
             return ("Shape cleared: the flock is free again.", false)
@@ -422,6 +430,7 @@ final class MurmurMCP {
             "micStatus": MicListener.shared.status.rawValue
                 + (MicListener.shared.detail.isEmpty ? "" : ": " + MicListener.shared.detail),
             "shape": settings.shapeName ?? "",
+            "claudeState": ClaudeActivity.shared.state().rawValue,
             "window": frameReport(window()),
             "tuningWindow": frameReport(tuningWindow()),
             "status": status,
@@ -485,6 +494,16 @@ final class MurmurMCP {
             "name": "clear_shape",
             "description": "Let the flock go from its shape, back to the free murmuration.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
+        ],
+        [
+            "name": "set_claude_state",
+            "description": "Show what Claude Code is doing as a temporary look: thinking (the flock tightens, churns and breathes), waiting (for the user: nearly still and amber), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. The current state is claudeState in get_app_options.",
+            "inputSchema": [
+                "type": "object",
+                "properties": ["state": ["type": "string", "enum": ClaudeActivity.Report.allCases.map(\.rawValue)],
+                               "session": ["type": "string"]],
+                "required": ["state"],
+            ],
         ],
         [
             "name": "get_app_options",

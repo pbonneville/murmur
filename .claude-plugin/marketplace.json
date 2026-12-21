@@ -1,0 +1,14 @@
+{
+  "name": "murmur",
+  "description": "The Claude Code plugin for Murmur.",
+  "owner": {
+    "name": "Paul Bonneville"
+  },
+  "plugins": [
+    {
+      "name": "murmur",
+      "source": "./plugin",
+      "description": "Tune Murmur from Claude Code, and see when Claude is thinking, waiting for you, or done."
+    }
+  ]
+}

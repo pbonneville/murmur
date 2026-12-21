@@ -1,0 +1,110 @@
+import Foundation
+import QuartzCore
+import simd
+
+/// What Claude Code is doing, told to Murmur by the plugin's hooks (or any
+/// MCP client) and shown as a temporary look on top of the settings. It never
+/// changes the settings or presets, and the voice always wins: the look
+/// fades out as the dots gather into the orb.
+@MainActor
+final class ClaudeActivity {
+    static let shared = ClaudeActivity()
+
+    enum State: String {
+        case idle, thinking, waiting
+    }
+
+    /// What a session can report. `resumed` only ends a wait (a subagent
+    /// carrying on, say); it doesn't start the session thinking.
+    enum Report: String, CaseIterable {
+        case thinking, waiting, resumed, done
+    }
+
+    private struct Session {
+        var thinking = false
+        var waiting = false
+        var updated: Double
+    }
+    private var sessions: [String: Session] = [:]
+    /// With no word from a session for this long, drop its state, in case
+    /// its "done" never came. Waiting for a person can take a lot longer.
+    private static let thinkingLimit = 300.0, waitingLimit = 1800.0
+
+    func report(_ report: Report, session id: String, now: Double = CACurrentMediaTime()) {
+        var s = sessions[id] ?? Session(updated: now)
+        s.updated = now
+        switch report {
+        case .thinking: s.thinking = true; s.waiting = false
+        case .waiting: s.waiting = true
+        case .resumed: s.waiting = false
+        case .done: sessions[id] = nil; return
+        }
+        sessions[id] = s.thinking || s.waiting ? s : nil
+    }
+
+    /// Any session waiting for the user counts first, then any thinking.
+    func state(now: Double = CACurrentMediaTime()) -> State {
+        if sessions.isEmpty { return .idle }
+        sessions = sessions.filter { now - $0.value.updated < ($0.value.waiting ? Self.waitingLimit : Self.thinkingLimit) }
+        if sessions.values.contains(where: \.waiting) { return .waiting }
+        return sessions.isEmpty ? .idle : .thinking
+    }
+
+    // MARK: The look
+
+    /// How far each look has faded in, 0...1.
+    private var thinking: Float = 0, waiting: Float = 0
+    private var phase = 0.0
+    /// How gathered into the orb the dots were in the last frame.
+    private var gather: Float = 0
+    private var lastTime: Double?
+
+    /// The settings with the current state's look laid over them. Call once
+    /// a frame.
+    func look(_ t: FlockTuning, now: Double) -> FlockTuning {
+        let dt = min(max(now - (lastTime ?? now), 0), 0.1)
+        lastTime = now
+        let state = state(now: now)
+        let ease = Float(1 - exp(-dt / 0.5))
+        func fade(_ value: inout Float, on: Bool) {
+            value += ((on ? 1 : 0) - value) * ease
+            if !on, value < 0.002 { value = 0 }
+        }
+        fade(&thinking, on: state == .thinking)
+        fade(&waiting, on: state == .waiting)
+        guard thinking > 0 || waiting > 0 else { phase = 0; return t }
+        phase += dt
+
+        func mix(_ value: inout Float, _ goal: Float, _ amount: Float) { value += (goal - value) * amount }
+        var t = t
+        // The orb keeps its own look.
+        let thinking = thinking * (1 - gather), waiting = waiting * (1 - gather)
+        // Thinking: a tighter body, churning faster, with more sparkle.
+        mix(&t.timeScale, max(min(t.timeScale * 2 + 0.4, 1.6), t.timeScale), thinking)
+        mix(&t.bodySize, t.bodySize * 0.7, thinking)
+        mix(&t.streams, max(t.streams, 1.8), thinking)
+        mix(&t.shimmer, max(t.shimmer, 1), thinking)
+        // Waiting: nearly still, all amber, brightening and dimming slowly.
+        mix(&t.timeScale, 0.05, waiting)
+        mix(&t.colorRed, 1, waiting)
+        mix(&t.colorGreen, 0.68, waiting)
+        mix(&t.colorBlue, 0.08, waiting)
+        mix(&t.colorVariation, 0.15, waiting)
+        mix(&t.shimmer, 0, waiting)
+        mix(&t.quietBrightness, 0.75 + 0.25 * Float(sin(phase * 2 * .pi * 0.5)), waiting)
+        return t
+    }
+
+    /// Thinking also breathes: the flock draws in and eases out around its
+    /// own center. The orb is left alone.
+    func breathe(_ snapshot: FlockSimulation.Snapshot) -> FlockSimulation.Snapshot {
+        gather = snapshot.gather
+        let amount = thinking * (1 - gather)
+        guard amount > 0.001, !snapshot.positions.isEmpty else { return snapshot }
+        var s = snapshot
+        let center = s.positions.reduce(SIMD3<Float>(), +) / Float(s.positions.count)
+        let scale = 1 - amount * (0.10 + 0.10 * Float(sin(phase * 2 * .pi * 0.6)))
+        for i in s.positions.indices { s.positions[i] = center + (s.positions[i] - center) * scale }
+        return s
+    }
+}

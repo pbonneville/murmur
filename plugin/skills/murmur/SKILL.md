@@ -1,0 +1,44 @@
+---
+name: murmur
+description: Control Murmur, the Mac app that shows a starling murmuration of particles and gathers it into an orb when Claude talks. Use when the user mentions Murmur, the flock, the birds, the dots, the orb, the shimmer or sparkle, the backdrop, or murmur-only mode, or asks to change how it looks, moves or reacts to a voice, to save or switch its presets, or to make it form a shape.
+---
+
+# Murmur
+
+Use the `murmur` MCP tools. Murmur must be running: they talk to it at `http://127.0.0.1:7531/mcp`, on this Mac only. If they fail to connect, run `open -a Murmur`. If that finds no app, Murmur isn't installed; it's built from source with `make run` in a clone of https://github.com/pbonneville/murmur.
+
+## Changing the look
+
+1. Call `get_settings`. It lists every setting with its key, range, current value and what it does. Go by those descriptions rather than guessing keys.
+2. Note the current values of whatever you're about to change, so you can put them back.
+3. Change a few related settings with `set_settings` and say what changed. Changes show at once and are kept.
+4. The user judges by eye, so make a clear change, ask how it looks, and adjust. For "a little", move about 10 to 15 percent of the range.
+
+Good places to start:
+
+| They say | Try |
+|---|---|
+| calmer, wilder | `chaos` (a dial that moves several sliders) |
+| tighter, looser | `looseness` (also a dial) |
+| slower, faster | `timeScale` (the flock only; the orb keeps up with the voice) |
+| bigger flock, bigger orb | `roamRadius`, `orbRadius` and `orbMaxRadius` |
+| more or less bounce when Claude talks | `voiceBounce`, `voiceCurve`, `voiceFall`, `voiceShape` |
+| holds the orb longer | `gatherHold`, then `gatherRelease` |
+| sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
+| the circle behind the dots | `backdropTransparency` (1 hides it), `backdropPadding`, and its color in `backdropRed`, `backdropGreen`, `backdropBlue` |
+
+`chaos` and `looseness` overwrite the sliders they control, so set them first and fine-tune after.
+
+## Presets
+
+Presets hold every slider. `save_preset` replaces a preset of the same name, `delete_preset` can't be undone, and `apply_preset` and `reset_settings` drop unsaved changes. Use these only when the user asks, and check `list_presets` first: if `edited` is true, tell them there are unsaved changes before switching.
+
+## The app itself
+
+`get_app_options` and `set_app_options` cover the rest: murmur-only mode (just the flock, floating over other windows), the window's place, size and background, the tuning window, the size guides, which Claude app it listens to, and the microphone.
+
+`form_shape` makes the flock loosely form an SF Symbol such as `heart.fill`; `clear_shape` lets it go. Filled symbols read best.
+
+## What Claude Code is doing
+
+This plugin's hooks call `set_claude_state` on their own: the flock tightens and breathes while Claude works, turns amber and nearly still while it waits for the user, and goes back to normal when it's done. Don't call it yourself unless asked, for example to demonstrate it. If you do, finish with `done`, using the same `session`.

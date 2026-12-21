@@ -27,15 +27,18 @@ struct FlockView: View {
             // Canvas as a value, so SwiftUI sees new input and redraws.
             let now = CACurrentMediaTime()
             let tuning = settings.tuning
+            // What the flock looks like right now: the settings, plus the
+            // temporary look for what Claude Code is doing.
+            let shown = ClaudeActivity.shared.look(tuning, now: now)
             let guideAlpha = guideFade.step(now: now, visible: settings.guidesVisible)
-            let snapshot = simulation.step(now: now, level: meter.level(at: now), tuning: tuning,
+            let snapshot = ClaudeActivity.shared.breathe(simulation.step(now: now, level: meter.level(at: now), tuning: shown,
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
-                                           beat: meter.beat(at: now))
+                                           beat: meter.beat(at: now)))
             let backdropRadius = backdrop.radius(around: snapshot, tuning: tuning, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
-                Self.draw(snapshot, tuning: tuning, in: &context, size: size)
+                Self.draw(snapshot, tuning: shown, in: &context, size: size)
                 if guideAlpha > 0.001 {
                     var c = context
                     c.opacity = guideAlpha

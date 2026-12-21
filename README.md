@@ -50,6 +50,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `TuningWindow.swift` | The floating window that holds them (slider button at the top right of the main window, or Command-T) |
 | `MeterView.swift` | Window content: source picker, the flock, a small 0-100 readout, and status and permission messages |
 | `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
+| `ClaudeActivity.swift` | What Claude Code is doing (thinking, waiting), and the temporary look for it |
 | `main.swift` | AppKit app delegate that owns the window |
 
 Loudness tuning (`floorDB`, `ceilingDB`, `attack`, `release`) is in `LevelMeter.Tuning`.
@@ -84,12 +85,25 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 
 ## Talking to Murmur from Claude (MCP)
 
-While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `revert_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the window's background, the tuning window and its open tab, the size guides) and `show_size_guides`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
+While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `revert_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the window's background, the tuning window and its open tab, the size guides) `show_size_guides` and `set_claude_state`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
 
 - **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in the repo folder and approve the `murmur` server when asked. From anywhere else: `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
+- **Claude Code, everywhere, with the plugin:** `/plugin install murmur --marketplace pbonneville/murmur` adds the connection, a skill that knows how to tune Murmur, and hooks that show what Claude Code is doing (see below). To try it from a clone without installing: `claude --plugin-dir ./plugin`.
 - **Claude Desktop:** run `scripts/make-extension.sh`, then double-click `build/Murmur.mcpb` (or drag it onto Claude Desktop's Settings, Extensions). It's a small bridge in `extension/` with no dependencies that forwards to the endpoint above, stays on this Mac, and opens Murmur in the background if it isn't running. No config files to edit.
 - **Any other MCP client:** connect to `http://127.0.0.1:7531/mcp` over Streamable HTTP.
 - Moving the orb and shapes (steps 4 and 5) will be added as tools when those steps land.
+
+### Seeing what Claude Code is doing
+
+With the plugin on, Murmur shows Claude Code's state as a temporary look over your settings:
+
+| Claude Code is | Murmur |
+|---|---|
+| Thinking or using tools | tightens, churns faster and breathes |
+| Waiting for you (a permission or a question) | turns amber and goes nearly still |
+| Done | drifts back to normal |
+
+When Claude talks, the orb takes over as usual. With several sessions open, one that's waiting for you shows first. The hooks send only the state and the session's id, only to Murmur on this Mac, and do nothing when Murmur isn't running. A state that's never cleared times out: 5 minutes for thinking, 30 for waiting. The tool behind it is `set_claude_state`.
 
 ## License
 
