@@ -128,9 +128,9 @@ struct FlockTuning: Codable, Equatable {
     /// How faint the back of the flock is (0 to 1); dots brighten quickly
     /// as they come forward.
     var depthFade: Float = 0.8516813
-    /// A see-through disc fitted around the dots: 0 is solid, 1 invisible.
+    /// A see-through disc behind the dots: 0 is solid, 1 invisible.
     var backdropTransparency: Float = 0.6
-    /// Points between the flock's farthest dot and the backdrop's edge.
+    /// Extra points around the backdrop, past the farthest the dots reach.
     var backdropPadding: Float = 24
     var backdropRed: Float = 0.10
     var backdropGreen: Float = 0.15

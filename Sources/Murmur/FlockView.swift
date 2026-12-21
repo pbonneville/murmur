@@ -1,6 +1,5 @@
 import QuartzCore
 import SwiftUI
-import simd
 import AppKit
 
 /// Step 3 visual: the particle flock. Murmurates when it's quiet, gathers
@@ -33,7 +32,7 @@ struct FlockView: View {
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            beat: meter.beat(at: now))
-            let disc = backdrop.disc(around: snapshot, tuning: tuning, now: now)
+            let backdropRadius = backdrop.radius(around: snapshot, tuning: tuning, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
@@ -50,7 +49,9 @@ struct FlockView: View {
             // Under the Canvas, not in it: the dots add up their light, which
             // would wash them out completely on a white backdrop.
             .background {
-                if let disc { DiscShape(disc: disc).fill(Backdrop.color(tuning)).allowsHitTesting(false) }
+                if let backdropRadius {
+                    CenteredDisc(radius: backdropRadius).fill(Backdrop.color(tuning)).allowsHitTesting(false)
+                }
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
         }
@@ -198,71 +199,65 @@ struct FlockView: View {
     }
 }
 
-/// The see-through disc behind the dots. Each frame it's fitted around them:
-/// centered on the flock and out to its farthest dot, plus the padding.
+/// The see-through disc behind the dots, always at Murmur's center. While
+/// it's a flock the disc keeps one fixed size that the flock moves around in;
+/// as the dots gather into the orb it closes in and hugs the orb, growing and
+/// shrinking with the voice.
 final class Backdrop {
-    struct Disc {
-        var center: CGPoint
-        var radius: CGFloat
-    }
-
-    private var center = SIMD2<Float>.zero
-    private var radius: Float?
+    private var fitted: Float?
     private var lastTime = 0.0
 
-    /// The disc for these dots in a view of this size, or nil when hidden.
-    /// It eases along with the flock instead of twitching with single dots:
-    /// quick to grow, a little slower to shrink, and it never lets a dot out.
-    @MainActor
-    func disc(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, now: Double) -> Disc? {
-        guard t.backdropTransparency < 0.999, !s.positions.isEmpty else { radius = nil; return nil }
-        let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
-        let dt = Float(min(max(now - lastTime, 0), 0.25))
-        lastTime = now
-
-        // Where the dots land on screen, in points from the view's center.
-        var points = [SIMD2<Float>]()
-        points.reserveCapacity(s.positions.count)
-        var low = SIMD2<Float>(repeating: .greatestFiniteMagnitude), high = -low
-        for p in s.positions where camera - p.z > 0.1 {
-            let k = scale * camera / (camera - p.z)
-            let q = SIMD2(p.x * k, -p.y * k)
-            points.append(q)
-            low = simd_min(low, q)
-            high = simd_max(high, q)
-        }
-        guard !points.isEmpty else { return nil }
-        let middle = (low + high) / 2
-        center = radius == nil ? middle : center + (middle - center) * (1 - exp(-dt / 0.25))
-
-        var farthest: Float = 0
-        for q in points { farthest = max(farthest, simd_distance_squared(q, center)) }
-        let padding = t.backdropPadding
-        let wanted = farthest.squareRoot() + t.particleSize + padding
-        let old = radius ?? wanted
-        let eased = old + (wanted - old) * (1 - exp(-dt / (wanted > old ? 0.05 : 0.12)))
-        // However fast the dots fly out, keep at least half the padding.
-        let r = max(eased, wanted - padding / 2)
-        radius = r
-        return Disc(center: CGPoint(x: CGFloat(center.x), y: CGFloat(center.y)), radius: CGFloat(r))
+    /// The flock's fixed radius in points: past the flock guide, so the dots
+    /// stay inside even when a voice swells them, plus the padding. Measured,
+    /// the farthest dot gets to 1.22 times the flock guide while the user
+    /// talks, and 1.39 times the largest orb as Claude starts.
+    @MainActor static func flockRadius(_ t: FlockTuning) -> CGFloat {
+        max(ScreenSize.diameter(radius: t.roamRadius) * 1.25,
+            ScreenSize.diameter(radius: max(t.orbMaxRadius, t.orbRadius)) * 1.4) / 2 + CGFloat(t.backdropPadding)
     }
 
     static func color(_ t: FlockTuning) -> Color {
         Color(.sRGB, red: Double(t.backdropRed), green: Double(t.backdropGreen), blue: Double(t.backdropBlue),
               opacity: 1 - Double(t.backdropTransparency))
     }
+
+    /// The disc's radius for this frame, or nil when hidden.
+    @MainActor
+    func radius(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, now: Double) -> CGFloat? {
+        guard t.backdropTransparency < 0.999 else { return nil }
+        let flock = Self.flockRadius(t)
+        guard s.gather > 0.001 else { fitted = nil; return flock }
+        let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
+        let dt = Float(min(max(now - lastTime, 0), 0.25))
+        lastTime = now
+
+        // The farthest any dot lands from the center on screen, squared.
+        var farthest: Float = 0
+        for p in s.positions where camera - p.z > 0.1 {
+            let k = scale * camera / (camera - p.z)
+            farthest = max(farthest, (p.x * p.x + p.y * p.y) * k * k)
+        }
+        // Eased so single dots don't make it twitch: quick to grow, a little
+        // slower to shrink, but never so slow that a dot gets out.
+        let wanted = farthest.squareRoot() + t.particleSize + t.backdropPadding
+        let old = fitted ?? wanted
+        let eased = old + (wanted - old) * (1 - exp(-dt / (wanted > old ? 0.05 : 0.12)))
+        let fit = max(eased, wanted - t.backdropPadding / 2)
+        fitted = fit
+        // From the flock's fixed size to the orb's, as the dots gather.
+        let g = CGFloat(s.gather), blend = g * g * (3 - 2 * g)
+        return flock + (CGFloat(fit) - flock) * blend
+    }
 }
 
-/// The backdrop's circle, kept inside the view so the window never cuts it
+/// A centered circle, no bigger than the view so the window never cuts it
 /// off square.
-private struct DiscShape: Shape {
-    let disc: Backdrop.Disc
+private struct CenteredDisc: Shape {
+    let radius: CGFloat
 
     func path(in rect: CGRect) -> Path {
-        let r = min(disc.radius, min(rect.width, rect.height) / 2)
-        let x = min(max(rect.midX + disc.center.x, rect.minX + r), rect.maxX - r)
-        let y = min(max(rect.midY + disc.center.y, rect.minY + r), rect.maxY - r)
-        return Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+        let r = min(radius, min(rect.width, rect.height) / 2)
+        return Path(ellipseIn: CGRect(x: rect.midX - r, y: rect.midY - r, width: r * 2, height: r * 2))
     }
 }
 
