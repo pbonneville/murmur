@@ -103,37 +103,42 @@ final class MicListener {
             detail = "No microphone input is available."
             return
         }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format,
-                         block: Self.makeTap(meter: meter, sampleRate: format.sampleRate))
+        // A sink node, not a tap: macOS hands a tap 0.1 s at a time, too
+        // coarse to see syllables, while a sink gets each piece as it comes.
+        let sink = AVAudioSinkNode(receiverBlock: Self.makeReceiver(meter: meter, sampleRate: format.sampleRate))
+        engine.attach(sink)
+        engine.connect(input, to: sink, format: format)
         do {
             try engine.start()
             self.engine = engine
             status = .listening
             detail = ""
         } catch {
-            input.removeTap(onBus: 0)
             status = .unavailable
             detail = "Couldn't start the microphone: \(error.localizedDescription)"
         }
     }
 
-    /// The audio callback, made outside the main actor: it runs on an audio
-    /// thread, and a closure written inside this class would assert it's on
-    /// the main thread and crash.
-    nonisolated private static func makeTap(meter: LevelMeter, sampleRate: Double) -> AVAudioNodeTapBlock {
+    /// The audio callback, made outside the main actor: it runs on a realtime
+    /// audio thread, and a closure written inside this class would assert it's
+    /// on the main thread and crash. It must not allocate or wait.
+    nonisolated private static func makeReceiver(meter: LevelMeter, sampleRate: Double) -> AVAudioSinkNodeReceiverBlock {
         let gain = AutoGain()
-        return { buffer, _ in
-            guard let data = buffer.floatChannelData else { return }
-            let frames = Int(buffer.frameLength)
-            guard frames > 0 else { return }
+        return { _, frameCount, audio in
+            let frames = Int(frameCount)
+            guard frames > 0 else { return noErr }
             // The loudest channel (a MacBook's mic array has several, and
             // they aren't equally loud).
             var loudest: Float = 0
-            for c in 0..<Int(buffer.format.channelCount) {
-                var sum: Float = 0
-                let samples = data[c]
-                for i in 0..<frames { sum += samples[i] * samples[i] }
-                loudest = max(loudest, sum / Float(frames))
+            for buffer in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: audio)) {
+                guard let samples = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
+                let channels = max(Int(buffer.mNumberChannels), 1)
+                let count = min(frames, Int(buffer.mDataByteSize) / (4 * channels))
+                for c in 0..<channels {
+                    var sum: Float = 0
+                    for i in 0..<count { sum += samples[i * channels + c] * samples[i * channels + c] }
+                    loudest = max(loudest, sum / Float(frames))
+                }
             }
             let duration = Double(frames) / sampleRate
             let level = gain.normalize(db: 10 * log10(max(loudest, 1e-12)), duration: duration)
@@ -141,14 +146,12 @@ final class MicListener {
             let t = meter.tuning
             let db = t.floorDB + level * (t.ceilingDB - t.floorDB)
             meter.ingest(rms: level > 0 ? pow(10, db / 20) : 0, duration: duration)
+            return noErr
         }
     }
 
     private func stopEngine() {
-        if let engine {
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
-        }
+        engine?.stop()
         engine = nil
         meter.reset()
     }

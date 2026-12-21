@@ -23,6 +23,7 @@ Good places to start:
 | slower, faster | `timeScale` (the flock only; the orb keeps up with the voice) |
 | bigger flock, bigger orb | `roamRadius`, `orbRadius` and `orbMaxRadius` |
 | more or less bounce when Claude talks | `voiceBounce`, `voiceCurve`, `voiceFall`, `voiceShape` |
+| more or less bounce when the user talks | `listenBounce` for how far, `listenSnap` for how quickly (needs `listenToMe` on in the app options) |
 | holds the orb longer | `gatherHold`, then `gatherRelease` |
 | sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
 | the circle behind the dots | `backdropTransparency` (1 hides it), `backdropPadding`, and its color in `backdropRed`, `backdropGreen`, `backdropBlue` |

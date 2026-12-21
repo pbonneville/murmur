@@ -166,6 +166,8 @@ enum SettingsCatalog {
         SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. Only loudness is measured; nothing is recorded.", settings: [
             SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
                         help: "How much the flock swells and springs back while you talk, when \"Bounce when I talk\" is on. 0 turns the bounce off."),
+            SettingInfo(key: "listenSnap", label: "Listening snappiness", min: 0, max: 1, isInteger: false,
+                        help: "How quickly the flock answers you. 0 is a gentle sway that follows the whole phrase, 1 a quick bounce on each syllable."),
         ]),
     ]
 

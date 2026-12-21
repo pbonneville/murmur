@@ -89,7 +89,7 @@ final class FlockSimulation {
     private var sorted: [Int32] = []
 
     func step(now: Double, level: Float, tuning t: FlockTuning, shape: [SIMD2<Float>]? = nil,
-              listen: Float = 0, beat: Float = 0) -> Snapshot {
+              listen: Float = 0, listenBeat: Float = 0, beat: Float = 0) -> Snapshot {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
         setShape(shape)
         let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 15.0))
@@ -119,12 +119,20 @@ final class FlockSimulation {
         // spins and ripples at its normal pace whatever the Speed.
         // The user's voice: a light bounce, strongest at the start of each
         // word (louder than the last moment), never a gather.
-        slowListen += (listen - slowListen) * (1 - exp(-dt / 0.4))
+        // Listening snappiness goes from the smoothed loudness and a slow,
+        // loose spring to the syllables themselves and a quick, firmer one.
+        let snappy = min(max(t.listenSnap, 0), 1)
+        let voice = listen + (listenBeat - listen) * snappy
+        slowListen += (voice - slowListen) * (1 - exp(-dt / (0.4 - 0.15 * snappy)))
         // Plucked hardest at the start of each word, a little all the while.
-        let drive = t.listenBounce * (0.25 * listen + 3.0 * max(listen - slowListen, 0))
-        let omega: Float = 2 * .pi * 2.2, zeta: Float = 0.3
-        hopVelocity += (omega * omega * (drive - hop) - 2 * zeta * omega * hopVelocity) * dt
-        hop += hopVelocity * dt
+        let onset = max(voice - slowListen, -0.25 * snappy)
+        let drive = t.listenBounce * (0.25 * voice + (3.0 - 1.0 * snappy) * onset)
+        let omega: Float = 2 * .pi * (2.2 + 3.8 * snappy), zeta: Float = 0.3 + 0.3 * snappy
+        let hopSteps = max(Int((dt * 120).rounded(.up)), 1), hopDT = dt / Float(hopSteps)
+        for _ in 0..<hopSteps {
+            hopVelocity += (omega * omega * (drive - hop) - 2 * zeta * omega * hopVelocity) * hopDT
+            hop += hopVelocity * hopDT
+        }
         hop = min(max(hop, -1), 1.5)
         // At a low frame rate or a high Speed, take several smaller steps:
         // the orb's stiff springs need them, and the flock keeps its pace.
@@ -148,6 +156,7 @@ final class FlockSimulation {
             snap.positions = positions.map { p in p + (p - center) * (0.16 * lift) + up }
         }
         snap.lively = gather > 0.001 || level > t.gatherStart * 0.5 || beat > 0.02 || abs(hop) > 0.03
+            || (listenBeat > 0.1 && t.listenBounce > 0)
         // Claude talking: the orb jumps out with each syllable.
         bounceOrb(&snap.positions, beat: beat, dt: dt, t: t)
         // Shimmer: light on the crests of the density waves, fading out as

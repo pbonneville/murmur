@@ -53,6 +53,9 @@ struct FlockTuning: Codable, Equatable {
     /// How much the user's own voice (the microphone, when listening is on)
     /// makes the flock bounce. It never gathers the flock.
     var listenBounce: Float = 0.5
+    /// How closely that bounce follows the user's syllables: 0 is a gentle
+    /// sway over the phrase, 1 a quick bounce on each one.
+    var listenSnap: Float = 0.7
 
     // MARK: Feel (the two big dials; each sets a blend of the sliders above)
     /// 0 calm (slow, smooth, rare turns) ... 1 chaotic (fast, restless).
