@@ -36,7 +36,6 @@ struct FlockView: View {
             let disc = backdrop.disc(around: snapshot, tuning: tuning, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
-                if let disc { Backdrop.draw(disc, tuning: tuning, in: context, size: size) }
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
                 if guideAlpha > 0.001 {
                     var c = context
@@ -47,6 +46,11 @@ struct FlockView: View {
                     c.addFilter(.shadow(color: .black.opacity(0.9), radius: 2))
                     Self.drawSizeGuides(tuning: tuning, in: &c, size: size)
                 }
+            }
+            // Under the Canvas, not in it: the dots add up their light, which
+            // would wash them out completely on a white backdrop.
+            .background {
+                if let disc { DiscShape(disc: disc).fill(Backdrop.color(tuning)).allowsHitTesting(false) }
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
         }
@@ -243,15 +247,22 @@ final class Backdrop {
         return Disc(center: CGPoint(x: CGFloat(center.x), y: CGFloat(center.y)), radius: CGFloat(r))
     }
 
-    /// Draws the disc with a crisp edge, kept inside the view so the window
-    /// never cuts it off square.
-    static func draw(_ disc: Disc, tuning t: FlockTuning, in context: GraphicsContext, size: CGSize) {
-        let r = min(disc.radius, min(size.width, size.height) / 2)
-        let x = min(max(size.width / 2 + disc.center.x, r), size.width - r)
-        let y = min(max(size.height / 2 + disc.center.y, r), size.height - r)
-        let color = Color(.sRGB, red: Double(t.backdropRed), green: Double(t.backdropGreen), blue: Double(t.backdropBlue),
-                          opacity: 1 - Double(t.backdropTransparency))
-        context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color))
+    static func color(_ t: FlockTuning) -> Color {
+        Color(.sRGB, red: Double(t.backdropRed), green: Double(t.backdropGreen), blue: Double(t.backdropBlue),
+              opacity: 1 - Double(t.backdropTransparency))
+    }
+}
+
+/// The backdrop's circle, kept inside the view so the window never cuts it
+/// off square.
+private struct DiscShape: Shape {
+    let disc: Backdrop.Disc
+
+    func path(in rect: CGRect) -> Path {
+        let r = min(disc.radius, min(rect.width, rect.height) / 2)
+        let x = min(max(rect.midX + disc.center.x, rect.minX + r), rect.maxX - r)
+        let y = min(max(rect.midY + disc.center.y, rect.minY + r), rect.maxY - r)
+        return Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
     }
 }
 
