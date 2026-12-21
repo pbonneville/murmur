@@ -343,8 +343,8 @@ final class MurmurMCP {
             guard let report = (args["state"] as? String).flatMap(ClaudeActivity.Report.init(rawValue:)) else {
                 return ("Pass \"state\": thinking, waiting, resumed or done.", true)
             }
-            let session = (args["session"] as? String).map { String($0.prefix(100)) } ?? ""
-            ClaudeActivity.shared.report(report, session: session)
+            func id(_ key: String) -> String { (args[key] as? String).map { String($0.prefix(200)) } ?? "" }
+            ClaudeActivity.shared.report(report, session: id("session"), agent: id("agent"), tool: id("tool"))
             return ("Showing: \(ClaudeActivity.shared.state().rawValue).", false)
 
         case "clear_shape":
@@ -497,11 +497,13 @@ final class MurmurMCP {
         ],
         [
             "name": "set_claude_state",
-            "description": "Show what Claude Code is doing as a temporary look: thinking (the flock tightens, churns and breathes), waiting (for the user: nearly still and amber), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. The current state is claudeState in get_app_options.",
+            "description": "Show what Claude Code is doing as a temporary look: thinking (the flock tightens, churns and breathes), waiting (for the user: nearly still and amber), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. agent (a subagent's id) and tool (a tool's name) say what a wait belongs to: thinking or resumed with a tool ends only that tool's wait, and without one ends all of that agent's. The current state is claudeState in get_app_options.",
             "inputSchema": [
                 "type": "object",
                 "properties": ["state": ["type": "string", "enum": ClaudeActivity.Report.allCases.map(\.rawValue)],
-                               "session": ["type": "string"]],
+                               "session": ["type": "string"],
+                               "agent": ["type": "string"],
+                               "tool": ["type": "string"]],
                 "required": ["state"],
             ],
         ],

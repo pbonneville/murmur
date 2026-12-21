@@ -15,14 +15,23 @@ final class ClaudeActivity {
     }
 
     /// What a session can report. `resumed` only ends a wait (a subagent
-    /// carrying on, say); it doesn't start the session thinking.
+    /// carrying on, say); it doesn't start the session thinking. `thinking`
+    /// and `resumed` end only the wait they belong to: see `report`.
     enum Report: String, CaseIterable {
         case thinking, waiting, resumed, done
     }
 
+    /// Something the user has to answer: which tool call asked, and in which
+    /// subagent ("" for the main conversation). Tools run side by side, so
+    /// another one finishing mustn't end it.
+    private struct Wait: Hashable {
+        var agent: String
+        var tool: String
+    }
     private struct Session {
         var thinking = false
-        var waiting = false
+        var waits: Set<Wait> = []
+        var waiting: Bool { !waits.isEmpty }
         var updated: Double
     }
     private var sessions: [String: Session] = [:]
@@ -30,13 +39,21 @@ final class ClaudeActivity {
     /// its "done" never came. Waiting for a person can take a lot longer.
     private static let thinkingLimit = 300.0, waitingLimit = 1800.0
 
-    func report(_ report: Report, session id: String, now: Double = CACurrentMediaTime()) {
+    /// With a tool named, `thinking` and `resumed` end only that tool's wait.
+    /// Without one (a new prompt, or a whole batch of tools finished) they end
+    /// all of that agent's waits, including one whose tool never ran because
+    /// the user said no. `done` ends everything in the session.
+    func report(_ report: Report, session id: String, agent: String = "", tool: String = "",
+                now: Double = CACurrentMediaTime()) {
         var s = sessions[id] ?? Session(updated: now)
         s.updated = now
+        func endWaits() {
+            s.waits = s.waits.filter { $0.agent != agent || (!tool.isEmpty && $0.tool != tool) }
+        }
         switch report {
-        case .thinking: s.thinking = true; s.waiting = false
-        case .waiting: s.waiting = true
-        case .resumed: s.waiting = false
+        case .thinking: s.thinking = true; endWaits()
+        case .waiting: s.waits.insert(Wait(agent: agent, tool: tool))
+        case .resumed: endWaits()
         case .done: sessions[id] = nil; return
         }
         sessions[id] = s.thinking || s.waiting ? s : nil

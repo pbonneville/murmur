@@ -103,7 +103,7 @@ With the plugin on, Murmur shows Claude Code's state as a temporary look over yo
 | Waiting for you (a permission or a question) | turns amber and goes nearly still |
 | Done | drifts back to normal |
 
-When Claude talks, the orb takes over as usual. With several sessions open, one that's waiting for you shows first. The hooks send only the state and the session's id, only to Murmur on this Mac, and do nothing when Murmur isn't running. A state that's never cleared times out: 5 minutes for thinking, 30 for waiting. The tool behind it is `set_claude_state`.
+When Claude talks, the orb takes over as usual. With several sessions open, one that's waiting for you shows first. A wait ends only when the thing you were asked about is settled, not when another tool finishes alongside it. The hooks send only the state, the session's and subagent's ids and the tool's name, only to Murmur on this Mac, and do nothing when Murmur isn't running. A state that's never cleared times out: 5 minutes for thinking, 30 for waiting. The tool behind it is `set_claude_state`.
 
 ## License
 
