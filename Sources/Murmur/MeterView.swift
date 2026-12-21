@@ -61,8 +61,11 @@ struct MeterView: View {
         return VStack(spacing: 16) {
             switch controller.status {
             case .capturing:
-                FlockView(meter: controller.meter, settings: flockSettings, margin: 20)
+                FlockView(meter: controller.meter, settings: flockSettings)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Undo the padding below: the flock and its backdrop
+                    // have the whole window, as in murmur-only mode.
+                    .padding(-20)
 
             case .starting:
                 Spacer(minLength: 0)

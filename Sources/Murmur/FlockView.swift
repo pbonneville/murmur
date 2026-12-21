@@ -1,5 +1,6 @@
 import QuartzCore
 import SwiftUI
+import simd
 import AppKit
 
 /// Step 3 visual: the particle flock. Murmurates when it's quiet, gathers
@@ -7,13 +8,12 @@ import AppKit
 struct FlockView: View {
     let meter: LevelMeter
     let settings: FlockSettings
-    /// Space around this view inside the window, which the backdrop may use.
-    var margin: CGFloat = 0
     @State private var simulation = FlockSimulation()
     /// The setting a size-guide drag is changing (orbRadius or roamRadius).
     @State private var draggingKey: String?
     /// Opacity of the size guides, eased toward on or off each frame.
     @State private var guideFade = GuideFade()
+    @State private var backdrop = Backdrop()
     /// Draw 60 times a second while Claude or the user talks, or the orb is
     /// up; 30 for the slow, quiet murmuration, which halves the work.
     @State private var lively = true
@@ -33,8 +33,10 @@ struct FlockView: View {
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            beat: meter.beat(at: now))
+            let disc = backdrop.disc(around: snapshot, tuning: tuning, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
+                if let disc { Backdrop.draw(disc, tuning: tuning, in: context, size: size) }
                 Self.draw(snapshot, tuning: tuning, in: &context, size: size)
                 if guideAlpha > 0.001 {
                     var c = context
@@ -48,8 +50,6 @@ struct FlockView: View {
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
         }
-        // Outside the Canvas, so it isn't redrawn with every frame.
-        .background { Backdrop(tuning: settings.tuning, margin: margin) }
         // Dragging the flock moves the window. Only left-drags on the flock
         // itself land here: the rings and the buttons sit above and take
         // their own drags and clicks, so a ring drag never moves the window.
@@ -194,48 +194,64 @@ struct FlockView: View {
     }
 }
 
-/// A soft, see-through disc behind everywhere the dots go: even color out to
-/// their farthest reach, then a fade to nothing across the padding.
-struct Backdrop: View {
-    let tuning: FlockTuning
-    var margin: CGFloat = 0
-
-    /// The farthest a dot gets from the center, in points. Measured: 1.22
-    /// times the roam ring while the user talks, 1.39 times the largest orb
-    /// while Claude does.
-    @MainActor static func reach(_ t: FlockTuning) -> CGFloat {
-        max(ScreenSize.diameter(radius: t.roamRadius) * 1.25,
-            ScreenSize.diameter(radius: max(t.orbMaxRadius, t.orbRadius)) * 1.4) / 2
+/// The see-through disc behind the dots. Each frame it's fitted around them:
+/// centered on the flock and out to its farthest dot, plus the padding.
+final class Backdrop {
+    struct Disc {
+        var center: CGPoint
+        var radius: CGFloat
     }
 
-    @MainActor static func radius(_ t: FlockTuning) -> CGFloat { reach(t) + CGFloat(t.backdropPadding) }
+    private var center = SIMD2<Float>.zero
+    private var radius: Float?
+    private var lastTime = 0.0
 
-    var body: some View {
-        if tuning.backdropTransparency < 0.999 {
-            GeometryReader { geo in
-                // Never past the window's edge, which would cut it off square.
-                let room = min(geo.size.width, geo.size.height) / 2 + margin
-                let outer = max(min(Self.radius(tuning), room), 1)
-                let solid = min(Self.reach(tuning) / outer, 0.85)
-                let color = Color(.sRGB, red: Double(tuning.backdropRed), green: Double(tuning.backdropGreen),
-                                  blue: Double(tuning.backdropBlue))
-                    .opacity(1 - Double(tuning.backdropTransparency))
-                Circle()
-                    .fill(RadialGradient(stops: Self.stops(color, solid: solid),
-                                         center: .center, startRadius: 0, endRadius: outer))
-                    .frame(width: outer * 2, height: outer * 2)
-                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
-            }
-            .allowsHitTesting(false)
+    /// The disc for these dots in a view of this size, or nil when hidden.
+    /// It eases along with the flock instead of twitching with single dots:
+    /// quick to grow, a little slower to shrink, and it never lets a dot out.
+    @MainActor
+    func disc(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, now: Double) -> Disc? {
+        guard t.backdropTransparency < 0.999, !s.positions.isEmpty else { radius = nil; return nil }
+        let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
+        let dt = Float(min(max(now - lastTime, 0), 0.25))
+        lastTime = now
+
+        // Where the dots land on screen, in points from the view's center.
+        var points = [SIMD2<Float>]()
+        points.reserveCapacity(s.positions.count)
+        var low = SIMD2<Float>(repeating: .greatestFiniteMagnitude), high = -low
+        for p in s.positions where camera - p.z > 0.1 {
+            let k = scale * camera / (camera - p.z)
+            let q = SIMD2(p.x * k, -p.y * k)
+            points.append(q)
+            low = simd_min(low, q)
+            high = simd_max(high, q)
         }
+        guard !points.isEmpty else { return nil }
+        let middle = (low + high) / 2
+        center = radius == nil ? middle : center + (middle - center) * (1 - exp(-dt / 0.25))
+
+        var farthest: Float = 0
+        for q in points { farthest = max(farthest, simd_distance_squared(q, center)) }
+        let padding = t.backdropPadding
+        let wanted = farthest.squareRoot() + t.particleSize + padding
+        let old = radius ?? wanted
+        let eased = old + (wanted - old) * (1 - exp(-dt / (wanted > old ? 0.05 : 0.12)))
+        // However fast the dots fly out, keep at least half the padding.
+        let r = max(eased, wanted - padding / 2)
+        radius = r
+        return Disc(center: CGPoint(x: CGFloat(center.x), y: CGFloat(center.y)), radius: CGFloat(r))
     }
 
-    /// Eased steps from full color to clear, so the edge has no visible line.
-    private static func stops(_ color: Color, solid: CGFloat) -> [Gradient.Stop] {
-        [.init(color: color, location: 0)] + (0...8).map { i in
-            let x = Double(i) / 8
-            return .init(color: color.opacity(1 - x * x * (3 - 2 * x)), location: solid + (1 - solid) * x)
-        }
+    /// Draws the disc with a crisp edge, kept inside the view so the window
+    /// never cuts it off square.
+    static func draw(_ disc: Disc, tuning t: FlockTuning, in context: GraphicsContext, size: CGSize) {
+        let r = min(disc.radius, min(size.width, size.height) / 2)
+        let x = min(max(size.width / 2 + disc.center.x, r), size.width - r)
+        let y = min(max(size.height / 2 + disc.center.y, r), size.height - r)
+        let color = Color(.sRGB, red: Double(t.backdropRed), green: Double(t.backdropGreen), blue: Double(t.backdropBlue),
+                          opacity: 1 - Double(t.backdropTransparency))
+        context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color))
     }
 }
 

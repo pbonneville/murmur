@@ -95,7 +95,7 @@ struct TuningPanel: View {
                 colorWell("Color", keys: Self.dotColor, help: "The particles' color. Click the swatch to pick one.")
             } else if info.key == "backdropRed" {
                 colorWell("Backdrop color", keys: Self.backdropColor,
-                          help: "The color of the soft backdrop behind the dots. Click the swatch to pick one.")
+                          help: "The color of the round backdrop behind the dots. Click the swatch to pick one.")
             } else if !Self.colorKeys.contains(info.key) {
                 settingSlider(info)
             }

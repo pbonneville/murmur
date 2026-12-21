@@ -153,9 +153,9 @@ enum SettingsCatalog {
             SettingInfo(key: "backdropBlue", label: "Backdrop blue", min: 0, max: 1, isInteger: false,
                         help: "Backdrop color: blue amount (0-1). The panel shows the three as one color picker."),
             SettingInfo(key: "backdropTransparency", label: "Backdrop transparency", min: 0, max: 1, isInteger: false,
-                        help: "How see-through the soft backdrop behind the dots is, in the normal window and murmur-only mode. 0 is solid, 1 hides it."),
+                        help: "How see-through the round backdrop behind the dots is, in the normal window and murmur-only mode. 0 is solid, 1 hides it."),
             SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
-                        help: "Space, in points, between the farthest the dots go and the backdrop's soft edge. It stops at the window's edge, so a small window may need to be bigger to show it all."),
+                        help: "Space, in points, between the farthest dot and the backdrop's edge. The backdrop follows the flock and grows and shrinks with it, but stops at the window's edge."),
         ]),
         SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. Only loudness is measured; nothing is recorded.", settings: [
             SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
