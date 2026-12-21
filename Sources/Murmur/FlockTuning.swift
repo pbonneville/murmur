@@ -64,22 +64,22 @@ struct FlockTuning: Codable, Equatable {
     var timeScale: Float = 0.2725335
 
     // MARK: Gathering into the orb (when Claude talks)
-    var orbRadius: Float = 0.28359795
+    var orbRadius: Float = 0.30338868
     /// Loudness (0...1) where gathering starts and where it is complete.
     var gatherStart: Float = 0.033315297
     var gatherFull: Float = 0.30348462
     /// How fast the flock gathers when speech starts (smaller = snappier).
     var gatherAttack: Float = 0.06
     /// Top speed of particles while flying into the orb.
-    var snapSpeed: Float = 7.0
+    var snapSpeed: Float = 8.886831
     /// After the voice drops below `gatherStart`, keep the orb together this
     /// long before releasing. Bridges the short pauses between words.
     var gatherHold: Float = 3.0
     /// How slowly the orb comes apart into the murmuration after the hold.
     var gatherRelease: Float = 3.0
     /// Spring pulling each particle to its spot on the orb.
-    var springStrength: Float = 250.0
-    var springDamping: Float = 30.0
+    var springStrength: Float = 417.13266
+    var springDamping: Float = 13.318201
     /// Speed of the swirl around the orb's axis while talking.
     var swirl: Float = 0.7792701
     /// Slow rotation of the orb itself (radians per second).
@@ -89,7 +89,7 @@ struct FlockTuning: Codable, Equatable {
     var spinWithVoice: Float = 0.40903452
     /// Bands of the orb spin at different speeds (top vs bottom), which
     /// makes particles flow past each other over the surface.
-    var bandShear: Float = 0.8737595
+    var bandShear: Float = 1.7892208
     /// The largest the orb may grow when the voice swells it (world radius).
     /// Loud syllables approach this smoothly and never pass it.
     var orbMaxRadius: Float = 0.48691556
@@ -100,9 +100,9 @@ struct FlockTuning: Codable, Equatable {
     var voiceBounce: Float = 0.1446896
     /// The bounce's curve: 1 follows loudness evenly, higher saves the big
     /// jumps for the loudest syllables, lower lets quiet ones jump too.
-    var voiceCurve: Float = 2.5236514
+    var voiceCurve: Float = 1.0728172
     /// How fast the bounce falls back after each syllable (seconds).
-    var voiceFall: Float = 0.07
+    var voiceFall: Float = 0.28757864
     /// Waves rippling across the orb's surface, scaled by loudness.
     var ripple: Float = 0.14518581
     var rippleSpeed: Float = 3.0
@@ -112,33 +112,33 @@ struct FlockTuning: Codable, Equatable {
     var particleSize: Float = 2.218816
     /// Extra particle size at full loudness (1 = double).
     var loudSizeBoost: Float = 0.66860217
-    var quietBrightness: Float = 0.46341848
+    var quietBrightness: Float = 0.6857184
     var loudBrightness: Float = 1.0
     /// Soft glow behind the orb while talking.
-    var glow: Float = 0.6352143
-    var colorRed: Float = 0.6096727
-    var colorGreen: Float = 0.82125163
-    var colorBlue: Float = 0.9580632
+    var glow: Float = 0.0
+    var colorRed: Float = 1.0
+    var colorGreen: Float = 0.0
+    var colorBlue: Float = 0.0
     /// How far each dot's color strays from the picked color (hue,
     /// saturation, brightness), fixed per dot. 0 is one flat color.
     var colorVariation: Float = 1.0
     /// A band of extra light rolling through the flock with the density
     /// waves. 0 is off.
-    var shimmer: Float = 1.0403162
+    var shimmer: Float = 1.5
     /// The color of that light.
-    var shimmerRed: Float = 1
-    var shimmerGreen: Float = 1
-    var shimmerBlue: Float = 1
+    var shimmerRed: Float = 0.9948676
+    var shimmerGreen: Float = 0.25790724
+    var shimmerBlue: Float = 0.0
     /// How faint the back of the flock is (0 to 1); dots brighten quickly
     /// as they come forward.
-    var depthFade: Float = 0.8516813
+    var depthFade: Float = 1.0
     /// A see-through disc behind the dots: 0 is solid, 1 invisible.
-    var backdropTransparency: Float = 0.6
+    var backdropTransparency: Float = 0.12231111
     /// Extra points around the backdrop, past the farthest the dots reach.
-    var backdropPadding: Float = 24
-    var backdropRed: Float = 0.10
-    var backdropGreen: Float = 0.15
-    var backdropBlue: Float = 0.28
+    var backdropPadding: Float = 26.011944
+    var backdropRed: Float = 0.0
+    var backdropGreen: Float = 0.0
+    var backdropBlue: Float = 0.0
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.
@@ -281,6 +281,10 @@ final class FlockSettings {
               let defaultData = try? JSONEncoder().encode(defaults),
               var merged = try? JSONSerialization.jsonObject(with: defaultData) as? [String: Any]
         else { return defaults }
+        // Saved before the shimmer had a color and the flock a backdrop:
+        // keep that look (white, none) rather than take today's defaults.
+        for (key, before) in ["shimmerRed": 1.0, "shimmerGreen": 1, "shimmerBlue": 1, "backdropTransparency": 1]
+        where saved[key] == nil { merged[key] = before }
         merged.merge(saved) { _, new in new }
         guard let mergedData = try? JSONSerialization.data(withJSONObject: merged),
               let tuning = try? JSONDecoder().decode(FlockTuning.self, from: mergedData)
