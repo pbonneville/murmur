@@ -163,7 +163,7 @@ enum SettingsCatalog {
             SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
                         help: "Extra space, in points, around the dots. While they swarm the backdrop is a fixed circle, the flock guide plus this padding; while Claude talks it hugs the orb, growing and shrinking with it. It stops at the window's edge."),
         ]),
-        SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. Only loudness is measured; nothing is recorded.", settings: [
+        SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. It answers voices, not other noise. Nothing is recorded.", settings: [
             SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
                         help: "How much the flock swells and springs back while you talk, when \"Bounce when I talk\" is on. 0 turns the bounce off."),
             SettingInfo(key: "listenSnap", label: "Listening snappiness", min: 0, max: 1, isInteger: false,

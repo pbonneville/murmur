@@ -8,8 +8,8 @@ import QuartzCore
 /// is listening. It never gathers the flock into the orb; that stays Claude's.
 ///
 /// Off until switched on. The first time it starts, macOS asks for
-/// microphone permission. The audio is only measured for loudness, never
-/// recorded or sent anywhere.
+/// microphone permission. The audio is only measured for a voice and its
+/// loudness, never recorded or sent anywhere.
 @MainActor
 @Observable
 final class MicListener {
@@ -123,25 +123,14 @@ final class MicListener {
     /// audio thread, and a closure written inside this class would assert it's
     /// on the main thread and crash. It must not allocate or wait.
     nonisolated private static func makeReceiver(meter: LevelMeter, sampleRate: Double) -> AVAudioSinkNodeReceiverBlock {
-        let gain = AutoGain()
+        let voice = VoiceDetector(sampleRate: sampleRate)
+        let channels = ChannelPicker()
         return { _, frameCount, audio in
             let frames = Int(frameCount)
             guard frames > 0 else { return noErr }
-            // The loudest channel (a MacBook's mic array has several, and
-            // they aren't equally loud).
-            var loudest: Float = 0
-            for buffer in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: audio)) {
-                guard let samples = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
-                let channels = max(Int(buffer.mNumberChannels), 1)
-                let count = min(frames, Int(buffer.mDataByteSize) / (4 * channels))
-                for c in 0..<channels {
-                    var sum: Float = 0
-                    for i in 0..<count { sum += samples[i * channels + c] * samples[i * channels + c] }
-                    loudest = max(loudest, sum / Float(frames))
-                }
-            }
-            let duration = Double(frames) / sampleRate
-            let level = gain.normalize(db: 10 * log10(max(loudest, 1e-12)), duration: duration)
+            guard let (samples, stride, count) = channels.loudest(audio, frames: frames) else { return noErr }
+            let duration = Double(count) / sampleRate
+            let level = voice.level(samples, stride: stride, count: count)
             // Hand the meter the loudness that maps to this level on its scale.
             let t = meter.tuning
             let db = t.floorDB + level * (t.ceilingDB - t.floorDB)
@@ -197,24 +186,37 @@ final class MicListener {
     }
 }
 
-/// Maps microphone loudness to 0...1 relative to what this input actually
-/// delivers: the room's noise floor and the recent loudest speech. Input
-/// levels vary a lot (another app's voice processing, like a call in Claude
-/// Duet, can leave other apps a very quiet signal), so fixed decibel limits
-/// would miss the voice entirely. Used only on the audio thread.
-private final class AutoGain: @unchecked Sendable {
-    private var floor: Float = -70
-    private var peak: Float = -40
+/// Picks the channel to listen to: the loudest (a MacBook's mic array has
+/// several, and they aren't equally loud). It changes only when another is
+/// clearly louder, since every change is a small click in the sound. Used
+/// only on the audio thread.
+private final class ChannelPicker: @unchecked Sendable {
+    private var current = 0
+    private var currentPower: Float = 0
 
-    func normalize(db: Float, duration: Double) -> Float {
-        let d = Float(duration)
-        // The floor drops quickly to quiet moments and creeps up slowly.
-        floor = db < floor ? floor + (db - floor) * min(d / 0.5, 1) : floor + min(d * 1.0, db - floor)
-        // The peak jumps to loud moments and relaxes over about 20 seconds.
-        peak = db > peak ? db : peak - d * 0.75
-        peak = max(peak, floor + 18)
-        // Speech starts a few dB above the floor; the top is the recent peak.
-        let start = floor + 6
-        return min(max((db - start) / max(peak - start, 6), 0), 1)
+    func loudest(_ audio: UnsafePointer<AudioBufferList>, frames: Int)
+        -> (samples: UnsafePointer<Float>, stride: Int, count: Int)? {
+        var index = 0
+        var best = (index: 0, power: Float(-1))
+        var chosen: (UnsafePointer<Float>, Int, Int)?, bestChannel: (UnsafePointer<Float>, Int, Int)?
+        for buffer in UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: audio)) {
+            let channels = max(Int(buffer.mNumberChannels), 1)
+            let count = min(frames, Int(buffer.mDataByteSize) / (4 * channels))
+            defer { index += channels }
+            guard let samples = buffer.mData?.assumingMemoryBound(to: Float.self), count > 0 else { continue }
+            for c in 0..<channels {
+                var sum: Float = 0
+                for i in 0..<count { sum += samples[i * channels + c] * samples[i * channels + c] }
+                let power = sum / Float(count)
+                let channel = (UnsafePointer(samples + c), channels, count)
+                if index + c == current { chosen = channel; currentPower = power }
+                if power > best.power { best = (index + c, power); bestChannel = channel }
+            }
+        }
+        if chosen == nil || best.power > currentPower * 4 {
+            current = best.index
+            chosen = bestChannel
+        }
+        return chosen
     }
 }
