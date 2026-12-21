@@ -286,6 +286,11 @@ final class MurmurMCP {
                     if let tab = (value as? String).flatMap({ TuningTab(rawValue: $0.lowercased()) }) {
                         settings.tuningTab = tab; changed.append(key)
                     } else { bad.append(key) }
+                case "workingLook", "waitingLook":
+                    if let look = value as? String, settings.stateLookNames.contains(look) {
+                        if key == "workingLook" { settings.workingLook = look } else { settings.waitingLook = look }
+                        changed.append(key)
+                    } else { bad.append(key) }
                 case "murmurOnly":
                     if let on = value as? Bool { settings.murmurOnly = on; changed.append(key) } else { bad.append(key) }
                 case "shape":
@@ -440,6 +445,9 @@ final class MurmurMCP {
             "shape": settings.shapeName ?? "",
             "claudeState": ClaudeActivity.shared.state().rawValue,
             "claudeHooks": claudeHooks,
+            "workingLook": settings.workingLook,
+            "waitingLook": settings.waitingLook,
+            "stateLookChoices": settings.stateLookNames,
             "window": frameReport(window()),
             "tuningWindow": frameReport(tuningWindow()),
             "status": status,
@@ -506,7 +514,7 @@ final class MurmurMCP {
         ],
         [
             "name": "set_claude_state",
-            "description": "Show what Claude Code is doing as a temporary look: thinking (the flock turns its working color, blue at first, tightens, churns and breathes), waiting (for the user: nearly still, in its waiting color, amber at first), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. agent (a subagent's id) and tool (a tool's name) say what a wait belongs to: thinking or resumed with a tool ends only that tool's wait, and without one ends all of that agent's. The current state is claudeState in get_app_options.",
+            "description": "Show what Claude Code is doing as a temporary look: thinking (unless workingLook in the app options says otherwise, the flock turns blue, tightens, churns and breathes), waiting (for the user: nearly still and amber, unless waitingLook says otherwise), resumed (the wait is over), done (back to the plain flock). Settings and presets don't change, Claude's voice always takes over with the orb, and a state that's never cleared times out. The Murmur plugin's hooks call this on their own, so don't call it unless asked. session keeps several sessions apart; a waiting one shows first. agent (a subagent's id) and tool (a tool's name) say what a wait belongs to: thinking or resumed with a tool ends only that tool's wait, and without one ends all of that agent's. The current state is claudeState in get_app_options.",
             "inputSchema": [
                 "type": "object",
                 "properties": ["state": ["type": "string", "enum": ClaudeActivity.Report.allCases.map(\.rawValue)],
@@ -518,12 +526,12 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the normal window's background (windowBackground, windowBackgroundChoices), the capture status, what Claude Code is doing (claudeState) and whether its hooks are installed, on and being heard from (claudeHooks; read only), the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the normal window's background (windowBackground, windowBackgroundChoices), the capture status, what Claude Code is doing (claudeState) and whether its hooks are installed, on and being heard from (claudeHooks; read only), the look for each state (workingLook, waitingLook, stateLookChoices), the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (open or close the tuning window, which holds every slider), tuningTab (which of its tabs is open), tuningWindow (its place and size, like window), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), windowBackground (what's behind the flock in the normal window: \"black\", the default; \"gradient\", a subtle deep navy to black; or \"glass\", see-through frosted glass; murmur-only mode is always see-through), glassBlur (with the glass background, how much it blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone, and ignores noise that isn't a voice; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (open or close the tuning window, which holds every slider), tuningTab (which of its tabs is open), tuningWindow (its place and size, like window), workingLook and waitingLook (what the flock shows while Claude Code works or waits for the user: a preset's name, \"Built-in\" for Murmur's own blue or amber look, or \"No change\"; stateLookChoices in get_app_options lists them; the orb and the number of dots stay as set), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), windowBackground (what's behind the flock in the normal window: \"black\", the default; \"gradient\", a subtle deep navy to black; or \"glass\", see-through frosted glass; murmur-only mode is always see-through), glassBlur (with the glass background, how much it blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone, and ignores noise that isn't a voice; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -532,6 +540,8 @@ final class MurmurMCP {
                     "tuningPanel": ["type": "boolean"],
                     "tuningTab": ["type": "string", "enum": TuningTab.allCases.map(\.rawValue)],
                     "murmurOnly": ["type": "boolean"],
+                    "workingLook": ["type": "string"],
+                    "waitingLook": ["type": "string"],
                     "windowVisible": ["type": "boolean"],
                     "windowBackground": ["type": "string", "enum": WindowBackground.allCases.map(\.rawValue)],
                     "glassBlur": ["type": "number", "minimum": 0, "maximum": 1],

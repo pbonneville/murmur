@@ -29,14 +29,15 @@ struct FlockView: View {
             let tuning = settings.tuning
             // What the flock looks like right now: the settings, plus the
             // temporary look for what Claude Code is doing.
-            let shown = ClaudeActivity.shared.look(tuning, now: now)
+            let shown = ClaudeActivity.shared.look(tuning, working: settings.stateLook(settings.workingLook),
+                                                    waiting: settings.stateLook(settings.waitingLook), now: now)
             let guideAlpha = guideFade.step(now: now, visible: settings.guidesVisible)
             let snapshot = ClaudeActivity.shared.breathe(simulation.step(now: now, level: meter.level(at: now), tuning: shown,
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            listenBeat: MicListener.shared.meter.beat(at: now),
                                            beat: meter.beat(at: now)))
-            let backdropRadius = backdrop.radius(around: snapshot, tuning: tuning, now: now)
+            let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
                 Self.draw(snapshot, tuning: shown, in: &context, size: size)
@@ -54,7 +55,7 @@ struct FlockView: View {
             // would wash them out completely on a white backdrop.
             .background {
                 if let backdropRadius {
-                    CenteredDisc(radius: backdropRadius).fill(Backdrop.color(tuning)).allowsHitTesting(false)
+                    CenteredDisc(radius: backdropRadius).fill(Backdrop.color(shown)).allowsHitTesting(false)
                 }
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }

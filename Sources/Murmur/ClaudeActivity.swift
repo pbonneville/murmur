@@ -74,6 +74,8 @@ final class ClaudeActivity {
 
     /// How far each look has faded in, 0...1.
     private var thinking: Float = 0, waiting: Float = 0
+    /// The same for the breathing, which only the built-in look has.
+    private var breath: Float = 0
     private var phase = 0.0
     /// How gathered into the orb the dots were in the last frame.
     private var gather: Float = 0
@@ -81,7 +83,8 @@ final class ClaudeActivity {
 
     /// The settings with the current state's look laid over them. Call once
     /// a frame.
-    func look(_ t: FlockTuning, now: Double) -> FlockTuning {
+    func look(_ t: FlockTuning, working: StateLook = .builtIn, waiting: StateLook = .builtIn,
+              now: Double) -> FlockTuning {
         let dt = min(max(now - (lastTime ?? now), 0), 0.1)
         lastTime = now
         let state = state(now: now)
@@ -91,44 +94,65 @@ final class ClaudeActivity {
             if !on, value < 0.002 { value = 0 }
         }
         fade(&thinking, on: state == .thinking)
-        fade(&waiting, on: state == .waiting)
-        guard thinking > 0 || waiting > 0 else { phase = 0; return t }
+        fade(&self.waiting, on: state == .waiting)
+        fade(&breath, on: state == .thinking && working == .builtIn)
+        guard thinking > 0 || self.waiting > 0 else { phase = 0; return t }
         phase += dt
 
-        func mix(_ value: inout Float, _ goal: Float, _ amount: Float) { value += (goal - value) * amount }
         var t = t
         // The orb keeps its own look.
-        let thinking = thinking * (1 - gather), waiting = waiting * (1 - gather)
-        // Thinking: its own color (blue at first), a tighter body, churning faster, with more
-        // sparkle. The color is what says it's Claude working and not a
-        // changed setting, so the shimmer becomes a paler tint of it.
-        mix(&t.timeScale, max(min(t.timeScale * 2 + 0.4, 1.6), t.timeScale), thinking)
-        mix(&t.bodySize, t.bodySize * 0.7, thinking)
-        mix(&t.streams, max(t.streams, 1.8), thinking)
-        mix(&t.shimmer, max(t.shimmer, 1), thinking)
-        mix(&t.colorRed, t.workingRed, thinking)
-        mix(&t.colorGreen, t.workingGreen, thinking)
-        mix(&t.colorBlue, t.workingBlue, thinking)
-        mix(&t.colorVariation, 0.3, thinking)
-        mix(&t.shimmerRed, 0.6 + 0.4 * t.workingRed, thinking)
-        mix(&t.shimmerGreen, 0.6 + 0.4 * t.workingGreen, thinking)
-        mix(&t.shimmerBlue, 0.6 + 0.4 * t.workingBlue, thinking)
-        // Waiting: nearly still, all one color (amber at first), brightening and dimming slowly.
-        mix(&t.timeScale, 0.05, waiting)
-        mix(&t.colorRed, t.waitingRed, waiting)
-        mix(&t.colorGreen, t.waitingGreen, waiting)
-        mix(&t.colorBlue, t.waitingBlue, waiting)
-        mix(&t.colorVariation, 0.15, waiting)
-        mix(&t.shimmer, 0, waiting)
-        mix(&t.quietBrightness, 0.75 + 0.25 * Float(sin(phase * 2 * .pi * 0.5)), waiting)
+        show(working, by: thinking * (1 - gather), in: &t, blend: workingBlend, builtIn: Self.work)
+        show(waiting, by: self.waiting * (1 - gather), in: &t, blend: waitingBlend, builtIn: wait)
         return t
     }
 
-    /// Thinking also breathes: the flock draws in and eases out around its
+    private let workingBlend = PresetBlend(), waitingBlend = PresetBlend()
+
+    private func show(_ look: StateLook, by amount: Float, in t: inout FlockTuning, blend: PresetBlend,
+                      builtIn: (inout FlockTuning, Float) -> Void) {
+        guard amount > 0 else { return }
+        switch look {
+        case .builtIn: builtIn(&t, amount)
+        case .preset(let goal): t = blend.mix(t, toward: goal, by: amount)
+        case .unchanged: break
+        }
+    }
+
+    private static func mix(_ value: inout Float, _ goal: Float, _ amount: Float) { value += (goal - value) * amount }
+
+    /// Thinking: blue, a tighter body, churning faster, with more sparkle.
+    /// The color is what says it's Claude working and not a changed setting,
+    /// so the shimmer turns pale blue too.
+    private static func work(_ t: inout FlockTuning, _ amount: Float) {
+        mix(&t.timeScale, max(min(t.timeScale * 2 + 0.4, 1.6), t.timeScale), amount)
+        mix(&t.bodySize, t.bodySize * 0.7, amount)
+        mix(&t.streams, max(t.streams, 1.8), amount)
+        mix(&t.shimmer, max(t.shimmer, 1), amount)
+        mix(&t.colorRed, 0.12, amount)
+        mix(&t.colorGreen, 0.5, amount)
+        mix(&t.colorBlue, 1, amount)
+        mix(&t.colorVariation, 0.3, amount)
+        mix(&t.shimmerRed, 0.65, amount)
+        mix(&t.shimmerGreen, 0.8, amount)
+        mix(&t.shimmerBlue, 1, amount)
+    }
+
+    /// Waiting: nearly still, all amber, brightening and dimming slowly.
+    private func wait(_ t: inout FlockTuning, _ amount: Float) {
+        Self.mix(&t.timeScale, 0.05, amount)
+        Self.mix(&t.colorRed, 1, amount)
+        Self.mix(&t.colorGreen, 0.68, amount)
+        Self.mix(&t.colorBlue, 0.08, amount)
+        Self.mix(&t.colorVariation, 0.15, amount)
+        Self.mix(&t.shimmer, 0, amount)
+        Self.mix(&t.quietBrightness, 0.75 + 0.25 * Float(sin(phase * 2 * .pi * 0.5)), amount)
+    }
+
+    /// Thinking's own look also breathes: the flock draws in and eases out around its
     /// own center. The orb is left alone.
     func breathe(_ snapshot: FlockSimulation.Snapshot) -> FlockSimulation.Snapshot {
         gather = snapshot.gather
-        let amount = thinking * (1 - gather)
+        let amount = breath * (1 - gather)
         guard amount > 0.001, !snapshot.positions.isEmpty else { return snapshot }
         var s = snapshot
         let center = s.positions.reduce(SIMD3<Float>(), +) / Float(s.positions.count)

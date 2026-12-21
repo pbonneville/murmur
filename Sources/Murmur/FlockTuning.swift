@@ -142,16 +142,6 @@ struct FlockTuning: Codable, Equatable {
     var backdropRed: Float = 0.0
     var backdropGreen: Float = 0.0
     var backdropBlue: Float = 0.0
-
-    // MARK: Claude Code's states
-    /// The flock's color while Claude Code works, and while it waits for
-    /// the user.
-    var workingRed: Float = 0.12
-    var workingGreen: Float = 0.5
-    var workingBlue: Float = 1.0
-    var waitingRed: Float = 1.0
-    var waitingGreen: Float = 0.68
-    var waitingBlue: Float = 0.08
 }
 
 /// Holds the live tuning, saved between launches so tweaks stick.
@@ -247,6 +237,25 @@ final class FlockSettings {
         }
         savePresets()
         activePreset = name
+    }
+
+    /// What to show while Claude Code works, and while it waits for the user:
+    /// a preset's name, `StateLook.builtInName` or `.unchangedName`. Saved,
+    /// but not part of presets.
+    var workingLook: String = UserDefaults.standard.string(forKey: "workingLook") ?? StateLook.builtInName {
+        didSet { UserDefaults.standard.set(workingLook, forKey: "workingLook") }
+    }
+    var waitingLook: String = UserDefaults.standard.string(forKey: "waitingLook") ?? StateLook.builtInName {
+        didSet { UserDefaults.standard.set(waitingLook, forKey: "waitingLook") }
+    }
+    var stateLookNames: [String] { [StateLook.builtInName, StateLook.unchangedName, "Default"] + presets.map(\.name) }
+
+    /// The look by that name. A preset that's since been deleted gives the
+    /// built-in one.
+    func stateLook(_ name: String) -> StateLook {
+        if name == StateLook.builtInName { return .builtIn }
+        if name == StateLook.unchangedName { return .unchanged }
+        return tuning(ofPreset: name).map(StateLook.preset) ?? .builtIn
     }
 
     func deletePreset(named name: String) {

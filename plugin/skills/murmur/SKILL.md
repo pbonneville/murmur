@@ -23,7 +23,7 @@ Good places to start:
 | slower, faster | `timeScale` (the flock only; the orb keeps up with the voice) |
 | bigger flock, bigger orb | `roamRadius`, `orbRadius` and `orbMaxRadius` |
 | more or less bounce when Claude talks | `voiceBounce`, `voiceCurve`, `voiceFall`, `voiceShape` |
-| a different color while Claude Code works or waits | `workingRed`, `workingGreen`, `workingBlue`, and `waitingRed` and so on |
+| a different look while Claude Code works or waits | `workingLook` and `waitingLook` in `set_app_options`: a preset's name, "Built-in" or "No change" |
 | more or less bounce when the user talks | `listenBounce` for how far, `listenSnap` for how quickly (needs `listenToMe` on in the app options) |
 | holds the orb longer | `gatherHold`, then `gatherRelease` |
 | sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
