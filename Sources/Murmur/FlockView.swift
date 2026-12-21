@@ -207,13 +207,10 @@ final class Backdrop {
     private var fitted: Float?
     private var lastTime = 0.0
 
-    /// The flock's fixed radius in points: past the flock guide, so the dots
-    /// stay inside even when a voice swells them, plus the padding. Measured,
-    /// the farthest dot gets to 1.22 times the flock guide while the user
-    /// talks, and 1.39 times the largest orb as Claude starts.
+    /// The flock's fixed radius in points: the flock guide plus the padding.
+    /// A quiet flock stays inside the guide.
     @MainActor static func flockRadius(_ t: FlockTuning) -> CGFloat {
-        max(ScreenSize.diameter(radius: t.roamRadius) * 1.25,
-            ScreenSize.diameter(radius: max(t.orbMaxRadius, t.orbRadius)) * 1.4) / 2 + CGFloat(t.backdropPadding)
+        ScreenSize.diameter(radius: t.roamRadius) / 2 + CGFloat(t.backdropPadding)
     }
 
     static func color(_ t: FlockTuning) -> Color {
@@ -225,8 +222,6 @@ final class Backdrop {
     @MainActor
     func radius(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, now: Double) -> CGFloat? {
         guard t.backdropTransparency < 0.999 else { return nil }
-        let flock = Self.flockRadius(t)
-        guard s.gather > 0.001 else { fitted = nil; return flock }
         let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
         let dt = Float(min(max(now - lastTime, 0), 0.25))
         lastTime = now
@@ -237,6 +232,10 @@ final class Backdrop {
             let k = scale * camera / (camera - p.z)
             farthest = max(farthest, (p.x * p.x + p.y * p.y) * k * k)
         }
+        // The user's voice can swell the flock past its guide (1.22 times it,
+        // measured), so with little padding the disc gives way to hold it.
+        let flock = max(Self.flockRadius(t), CGFloat(farthest.squareRoot() + t.particleSize))
+        guard s.gather > 0.001 else { fitted = nil; return flock }
         // Eased so single dots don't make it twitch: quick to grow, a little
         // slower to shrink, but never so slow that a dot gets out.
         let wanted = farthest.squareRoot() + t.particleSize + t.backdropPadding

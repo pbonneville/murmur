@@ -155,7 +155,7 @@ enum SettingsCatalog {
             SettingInfo(key: "backdropTransparency", label: "Backdrop transparency", min: 0, max: 1, isInteger: false,
                         help: "How see-through the round backdrop behind the dots is, in the normal window and murmur-only mode. 0 is solid, 1 hides it."),
             SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
-                        help: "Extra space, in points, around the dots. While they swarm the backdrop is a fixed circle, a little past the flock guide plus this padding; while Claude talks it hugs the orb, growing and shrinking with it. It stops at the window's edge."),
+                        help: "Extra space, in points, around the dots. While they swarm the backdrop is a fixed circle, the flock guide plus this padding; while Claude talks it hugs the orb, growing and shrinking with it. It stops at the window's edge."),
         ]),
         SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. Only loudness is measured; nothing is recorded.", settings: [
             SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
