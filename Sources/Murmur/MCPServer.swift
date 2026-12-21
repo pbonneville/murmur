@@ -445,6 +445,7 @@ final class MurmurMCP {
                 "onScreen": ["orbDiameter": ScreenSize.describe(radius: settings.tuning.orbRadius),
                              "orbMaxDiameter": ScreenSize.describe(radius: max(settings.tuning.orbMaxRadius, settings.tuning.orbRadius)),
                              "flockMaxDiameter": ScreenSize.describe(radius: settings.tuning.roamRadius),
+                             "backdropDiameter": "\(Int((Backdrop.radius(settings.tuning) * 2).rounded())) pt",
                              "sizeGuidesVisible": settings.showSizeGuides]]
     }
 

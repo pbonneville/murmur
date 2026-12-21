@@ -92,7 +92,10 @@ struct TuningPanel: View {
         ForEach(settings.tuningTab.group?.settings ?? []) { info in
             // The color's red, green and blue are one color well.
             if info.key == "colorRed" {
-                colorWell
+                colorWell("Color", keys: Self.dotColor, help: "The particles' color. Click the swatch to pick one.")
+            } else if info.key == "backdropRed" {
+                colorWell("Backdrop color", keys: Self.backdropColor,
+                          help: "The color of the soft backdrop behind the dots. Click the swatch to pick one.")
             } else if !Self.colorKeys.contains(info.key) {
                 settingSlider(info)
             }
@@ -125,26 +128,27 @@ struct TuningPanel: View {
         }
     }
 
-    private static let colorKeys: Set<String> = ["colorRed", "colorGreen", "colorBlue"]
+    private static let dotColor = ["colorRed", "colorGreen", "colorBlue"]
+    private static let backdropColor = ["backdropRed", "backdropGreen", "backdropBlue"]
+    private static let colorKeys = Set(dotColor + backdropColor)
 
-    /// One standard color well for the particle color. It still sets the
-    /// colorRed / colorGreen / colorBlue values, so presets and MCP are
-    /// unchanged.
-    private var colorWell: some View {
+    /// One standard color well for a color stored as three settings (red,
+    /// green, blue), which is how presets and MCP see it.
+    private func colorWell(_ title: String, keys: [String], help: String) -> some View {
         let color = Binding<Color>(
             get: {
-                Color(.sRGB, red: settings.value("colorRed"), green: settings.value("colorGreen"),
-                      blue: settings.value("colorBlue"))
+                Color(.sRGB, red: settings.value(keys[0]), green: settings.value(keys[1]),
+                      blue: settings.value(keys[2]))
             },
             set: { newValue in
                 guard let c = NSColor(newValue).usingColorSpace(.sRGB) else { return }
-                settings.set(["colorRed": Double(c.redComponent),
-                              "colorGreen": Double(c.greenComponent),
-                              "colorBlue": Double(c.blueComponent)])
+                settings.set([keys[0]: Double(c.redComponent),
+                              keys[1]: Double(c.greenComponent),
+                              keys[2]: Double(c.blueComponent)])
             })
         return VStack(alignment: .leading, spacing: 2) {
-            ColorPicker("Color", selection: color, supportsOpacity: false)
-            description("The particles' color. Click the swatch to pick one.")
+            ColorPicker(title, selection: color, supportsOpacity: false)
+            description(help)
         }
     }
 

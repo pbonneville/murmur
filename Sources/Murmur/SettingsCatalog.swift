@@ -123,7 +123,7 @@ enum SettingsCatalog {
             SettingInfo(key: "gatherRelease", label: "Release time (s)", min: 0.1, max: 8, isInteger: false,
                         help: "After the hold, how many seconds the orb takes to fade back into the murmuration. Higher is gentler."),
         ]),
-        SettingGroup(title: "Look", explanation: "The dots' size, brightness, glow and color (the number of dots is in the Feel tab).", settings: [
+        SettingGroup(title: "Look", explanation: "The dots' size, brightness, glow and color, and the backdrop behind them (the number of dots is in the Feel tab).", settings: [
             SettingInfo(key: "particleSize", label: "Particle size", min: 0.5, max: 8, isInteger: false,
                         help: "Size of each particle."),
             SettingInfo(key: "loudSizeBoost", label: "Loud size boost", min: 0, max: 4, isInteger: false,
@@ -146,6 +146,16 @@ enum SettingsCatalog {
                         help: "How see-through the dots at the back of the flock are, so it looks deep. Only the farthest are darkest; dots brighten quickly as they come forward. 0 is flat, 1 makes the very back nearly vanish."),
             SettingInfo(key: "shimmer", label: "Shimmer", min: 0, max: 1.5, isInteger: false,
                         help: "A band of extra light that rolls through the flock with the density waves, like light catching wings. 0 turns it off."),
+            SettingInfo(key: "backdropRed", label: "Backdrop red", min: 0, max: 1, isInteger: false,
+                        help: "Backdrop color: red amount (0-1). The panel shows the three as one color picker."),
+            SettingInfo(key: "backdropGreen", label: "Backdrop green", min: 0, max: 1, isInteger: false,
+                        help: "Backdrop color: green amount (0-1). The panel shows the three as one color picker."),
+            SettingInfo(key: "backdropBlue", label: "Backdrop blue", min: 0, max: 1, isInteger: false,
+                        help: "Backdrop color: blue amount (0-1). The panel shows the three as one color picker."),
+            SettingInfo(key: "backdropTransparency", label: "Backdrop transparency", min: 0, max: 1, isInteger: false,
+                        help: "How see-through the soft backdrop behind the dots is, in the normal window and murmur-only mode. 0 is solid, 1 hides it."),
+            SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
+                        help: "Space, in points, between the farthest the dots go and the backdrop's soft edge. It stops at the window's edge, so a small window may need to be bigger to show it all."),
         ]),
         SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. Only loudness is measured; nothing is recorded.", settings: [
             SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,

@@ -61,7 +61,7 @@ struct MeterView: View {
         return VStack(spacing: 16) {
             switch controller.status {
             case .capturing:
-                FlockView(meter: controller.meter, settings: flockSettings)
+                FlockView(meter: controller.meter, settings: flockSettings, margin: 20)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             case .starting:

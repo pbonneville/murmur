@@ -7,6 +7,8 @@ import AppKit
 struct FlockView: View {
     let meter: LevelMeter
     let settings: FlockSettings
+    /// Space around this view inside the window, which the backdrop may use.
+    var margin: CGFloat = 0
     @State private var simulation = FlockSimulation()
     /// The setting a size-guide drag is changing (orbRadius or roamRadius).
     @State private var draggingKey: String?
@@ -46,6 +48,8 @@ struct FlockView: View {
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
         }
+        // Outside the Canvas, so it isn't redrawn with every frame.
+        .background { Backdrop(tuning: settings.tuning, margin: margin) }
         // Dragging the flock moves the window. Only left-drags on the flock
         // itself land here: the rings and the buttons sit above and take
         // their own drags and clicks, so a ring drag never moves the window.
@@ -186,6 +190,51 @@ struct FlockView: View {
             if hue < 0 { hue += 1 }
             return NSColor(hue: hue, saturation: min(max(sat + o.1 * amount, 0), 1),
                            brightness: min(max(b + o.2 * amount, 0), 1), alpha: 1)
+        }
+    }
+}
+
+/// A soft, see-through disc behind everywhere the dots go: even color out to
+/// their farthest reach, then a fade to nothing across the padding.
+struct Backdrop: View {
+    let tuning: FlockTuning
+    var margin: CGFloat = 0
+
+    /// The farthest a dot gets from the center, in points. Measured: 1.22
+    /// times the roam ring while the user talks, 1.39 times the largest orb
+    /// while Claude does.
+    @MainActor static func reach(_ t: FlockTuning) -> CGFloat {
+        max(ScreenSize.diameter(radius: t.roamRadius) * 1.25,
+            ScreenSize.diameter(radius: max(t.orbMaxRadius, t.orbRadius)) * 1.4) / 2
+    }
+
+    @MainActor static func radius(_ t: FlockTuning) -> CGFloat { reach(t) + CGFloat(t.backdropPadding) }
+
+    var body: some View {
+        if tuning.backdropTransparency < 0.999 {
+            GeometryReader { geo in
+                // Never past the window's edge, which would cut it off square.
+                let room = min(geo.size.width, geo.size.height) / 2 + margin
+                let outer = max(min(Self.radius(tuning), room), 1)
+                let solid = min(Self.reach(tuning) / outer, 0.85)
+                let color = Color(.sRGB, red: Double(tuning.backdropRed), green: Double(tuning.backdropGreen),
+                                  blue: Double(tuning.backdropBlue))
+                    .opacity(1 - Double(tuning.backdropTransparency))
+                Circle()
+                    .fill(RadialGradient(stops: Self.stops(color, solid: solid),
+                                         center: .center, startRadius: 0, endRadius: outer))
+                    .frame(width: outer * 2, height: outer * 2)
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// Eased steps from full color to clear, so the edge has no visible line.
+    private static func stops(_ color: Color, solid: CGFloat) -> [Gradient.Stop] {
+        [.init(color: color, location: 0)] + (0...8).map { i in
+            let x = Double(i) / 8
+            return .init(color: color.opacity(1 - x * x * (3 - 2 * x)), location: solid + (1 - solid) * x)
         }
     }
 }
