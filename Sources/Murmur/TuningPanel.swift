@@ -78,6 +78,12 @@ struct TuningPanel: View {
 
     @ViewBuilder private var tabContent: some View {
         if settings.tuningTab == .listening { ListeningControls() }
+        if settings.tuningTab == .look {
+            Picker("Window background", selection: $settings.windowBackground) {
+                ForEach(WindowBackground.allCases) { Text($0.title).tag($0) }
+            }
+            description("Behind the flock in the normal window. Murmur-only mode is always see-through. Not saved in presets.")
+        }
         if settings.tuningTab == .developer {
             Toggle("Show size guides", isOn: $settings.showSizeGuides)
                 .toggleStyle(.checkbox)

@@ -25,21 +25,28 @@ struct MeterView: View {
     }
 
     private var normal: some View {
-        // Fill the window in every state, so the glass behind does too.
+        // Fill the window in every state, so the background does too.
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         // The title bar is hidden, so use its space too: the flock and the
         // controls reach the top edge (the window buttons float over it).
         .ignoresSafeArea(edges: .top)
         .background {
-            if flockSettings.frostedGlass {
-                // Frosted glass: what's behind the window shows through,
-                // blurred by the window itself (MurmurWindow.applyBlur),
-                // under a dark tint so the flock stays readable.
-                Color.black.opacity(0.45).ignoresSafeArea()
-            } else {
-                Color.black.ignoresSafeArea()
+            Group {
+                switch flockSettings.windowBackground {
+                case .black:
+                    Color.black
+                case .gradient:
+                    LinearGradient(colors: [Color(red: 0.035, green: 0.06, blue: 0.16), .black],
+                                   startPoint: .top, endPoint: .bottom)
+                case .glass:
+                    // What's behind the window shows through, blurred by the
+                    // window itself (MurmurWindow.applyBlur), under a dark
+                    // tint so the flock stays readable.
+                    Color.black.opacity(0.45)
+                }
             }
+            .ignoresSafeArea()
         }
         .environment(\.colorScheme, .dark)
         .onHover { inside in

@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // With no title bar to grab, drag the window by the flock (see
         // WindowDragArea in FlockView).
         window.isMovableByWindowBackground = false
-        window.frosted = flockSettings.frostedGlass
+        window.frosted = flockSettings.windowBackground == .glass
         window.glassBlur = flockSettings.glassBlur
         window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
@@ -62,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
-        flockSettings.onFrostedGlassChange = { [weak window] on in window?.frosted = on }
+        flockSettings.onWindowBackgroundChange = { [weak window] kind in window?.frosted = kind == .glass }
         flockSettings.onGlassBlurChange = { [weak window] amount in window?.glassBlur = amount }
         let tuning = TuningWindow(settings: flockSettings, mainWindow: { [weak window] in window })
         flockSettings.onTuningPanelChange = { [weak tuning] open in tuning?.setOpen(open) }
@@ -127,15 +127,16 @@ final class MurmurWindow: NSWindow {
         get { Self.minimum }
         set {}
     }
-    /// Whether the normal window is see-through frosted glass.
-    var frosted = true {
+    /// Whether the normal window is see-through frosted glass, rather than
+    /// an opaque background drawn by SwiftUI (MeterView).
+    var frosted = false {
         didSet { if !isMurmurOnly { applyNormalBackground() } }
     }
     /// How much the glass blurs what's behind it: 0 is clear, 1 the most.
     var glassBlur = 0.55 {
         didSet { applyBlur() }
     }
-    /// No visible title bar: the frosted glass and flock fill the whole
+    /// No visible title bar: the background and flock fill the whole
     /// window, with the close/minimize/zoom buttons floating at the top left.
     static let normalStyle: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
 
@@ -203,7 +204,7 @@ final class MurmurWindow: NSWindow {
         // Not fully clear: with no background at all, macOS blurs the whole
         // square behind the rounded window after murmur-only mode or a blur
         // change, and it shows as a square border around the corners.
-        backgroundColor = frosted ? NSColor.black.withAlphaComponent(0.01) : .windowBackgroundColor
+        backgroundColor = frosted ? NSColor.black.withAlphaComponent(0.01) : .black
         applyBlur()
     }
 

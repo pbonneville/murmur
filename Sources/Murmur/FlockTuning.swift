@@ -330,15 +330,16 @@ final class FlockSettings {
     var murmurOnly: Bool = false {
         didSet { if murmurOnly != oldValue { onMurmurOnlyChange?(murmurOnly) } }
     }
-    /// The normal window's background: frosted glass you can see through
-    /// (the default), or solid black. Saved, but not part of presets.
-    var frostedGlass: Bool = UserDefaults.standard.object(forKey: "frostedGlass") as? Bool ?? true {
+    /// The normal window's background. Saved, but not part of presets.
+    /// Murmur-only mode has no background, whatever this says.
+    var windowBackground = UserDefaults.standard.string(forKey: "windowBackground")
+        .flatMap(WindowBackground.init(rawValue:)) ?? .black {
         didSet {
-            UserDefaults.standard.set(frostedGlass, forKey: "frostedGlass")
-            if frostedGlass != oldValue { onFrostedGlassChange?(frostedGlass) }
+            UserDefaults.standard.set(windowBackground.rawValue, forKey: "windowBackground")
+            if windowBackground != oldValue { onWindowBackgroundChange?(windowBackground) }
         }
     }
-    @ObservationIgnored var onFrostedGlassChange: ((Bool) -> Void)?
+    @ObservationIgnored var onWindowBackgroundChange: ((WindowBackground) -> Void)?
     /// The app delegate opens and closes the tuning window.
     @ObservationIgnored var onTuningPanelChange: ((Bool) -> Void)?
 
@@ -428,6 +429,25 @@ final class FlockSettings {
     private func save() {
         if let data = try? JSONEncoder().encode(tuning) {
             UserDefaults.standard.set(data, forKey: Self.key)
+        }
+    }
+}
+
+/// What's behind the flock in the normal window.
+enum WindowBackground: String, CaseIterable, Identifiable {
+    /// Solid black (the default): looks the same in every recording.
+    case black
+    /// A subtle fade from deep navy at the top to black.
+    case gradient
+    /// Frosted glass: what's behind the window shows through, blurred.
+    case glass
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .black: "Black"
+        case .gradient: "Navy to black"
+        case .glass: "Frosted glass"
         }
     }
 }
