@@ -14,7 +14,6 @@ let tuning: FlockTuning = {
 }()
 
 /// The orb partway through a sentence, from the app's own simulation.
-/// Fewer dots at small sizes, so they stay dots.
 func orb(count: Int, at end: Double) -> [SIMD3<Float>] {
     var t = tuning
     t.count = count
@@ -50,31 +49,34 @@ func icon(pixels: Int, at time: Double) -> CGImage {
     ctx.addPath(shape)
     ctx.clip()
     let red = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
-                         colors: [color(1.0, 0.30, 0.20), color(0.90, 0.07, 0.12), color(0.50, 0.0, 0.10)] as CFArray,
+                         colors: [color(0.95, 0.13, 0.12), color(0.76, 0.02, 0.08), color(0.36, 0.0, 0.05)] as CFArray,
                          locations: [0, 0.5, 1])!
     ctx.drawLinearGradient(red, start: CGPoint(x: s / 2, y: plate.maxY), end: CGPoint(x: s / 2, y: plate.minY), options: [])
 
-    // Drawn like the app does: perspective, and dots fading toward the back.
-    let (count, dot): (Int, CGFloat) = pixels <= 16 ? (70, 0.07) : pixels <= 32 ? (130, 0.05)
-        : pixels <= 64 ? (300, 0.031) : pixels <= 128 ? (650, 0.021) : (tuning.count, 0.0115)
+    // Like the app's drawing, but bolder, to read at Dock size: few, large
+    // dots, only the front of the orb, and little fading.
+    let count = 300, dot: CGFloat = 0.06
     let camera: Float = 3.2
     let dots = orb(count: count, at: time).sorted { $0.z < $1.z }
     let flat = dots.map { p in SIMD2(p.x, p.y) * (camera / (camera - p.z)) }
-    let reach = flat.map(simd_length).max() ?? 1
+    let lo = flat.reduce(flat[0]) { simd_min($0, $1) }, hi = flat.reduce(flat[0]) { simd_max($0, $1) }
+    let mid = (lo + hi) / 2, reach = simd_reduce_max(hi - lo) / 2
     let near = dots.last?.z ?? 1, far = dots.first?.z ?? 0
-    let scale = plate.width * 0.39 / CGFloat(reach)
+    let scale = plate.width * 0.40 / CGFloat(reach)
+    func at(_ q: SIMD2<Float>) -> CGPoint { CGPoint(x: s / 2 + CGFloat(q.x - mid.x) * scale, y: s / 2 + CGFloat(q.y - mid.y) * scale) }
     for (p, q) in zip(dots, flat) {
         let depth = CGFloat((p.z - far) / max(near - far, 0.001))
-        let r = plate.width * dot * (0.6 + 0.4 * depth) * 0.5
-        ctx.setFillColor(color(1, 1, 1, 0.10 + 0.90 * pow(depth, 1.5)))
-        ctx.fillEllipse(in: CGRect(x: s / 2 + CGFloat(q.x) * scale - r, y: s / 2 + CGFloat(q.y) * scale - r,
-                                   width: r * 2, height: r * 2))
+        guard depth > 0.42 else { continue }
+        let front = (depth - 0.42) / 0.58
+        let r = plate.width * dot * (0.4 + 0.6 * front) * 0.5, c = at(q)
+        ctx.setFillColor(color(1, 1, 1, min(0.75 + 0.6 * front, 1)))
+        ctx.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
     }
     return ctx.makeImage()!
 }
 
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
-let time = CommandLine.arguments.count > 2 ? Double(CommandLine.arguments[2])! : 4.05
+let time = CommandLine.arguments.count > 2 ? Double(CommandLine.arguments[2])! : 4.5
 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 for points in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
