@@ -32,7 +32,7 @@ struct TuningPanel: View {
                 }
                 tabs
                 Text(settings.tuningTab.explanation)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -51,7 +51,7 @@ struct TuningPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.colorScheme, .dark)
-        .font(.system(size: 13))
+        .font(.body)
     }
 
     /// The tabs, in two rows so every name is readable at the panel's width.
@@ -61,7 +61,7 @@ struct TuningPanel: View {
                 let selected = settings.tuningTab == tab
                 Button { settings.tuningTab = tab } label: {
                     Text(tab.title)
-                        .font(.system(size: 12, weight: selected ? .bold : .medium))
+                        .font(.callout.weight(selected ? .bold : .medium))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .foregroundStyle(selected ? Color.black : Color.primary)
@@ -114,7 +114,7 @@ struct TuningPanel: View {
 
     private func description(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.bottom, 4)
@@ -192,7 +192,7 @@ struct ClaudeCodeSection: View {
                     Image(systemName: hooks.enabled ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(hooks.enabled ? .green : .orange)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Claude Code hooks").font(.system(size: 13, weight: .bold))
+                        Text("Claude Code hooks").font(.headline)
                         Text(hooks.summary + " " + Self.heardText(heard))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -213,7 +213,7 @@ struct ClaudeCodeSection: View {
                     lookPicker("Waiting for you", $settings.waitingLook, builtIn: "Built-in (amber)")
                 }
                 Text("Resting is your sliders, the same menu as at the top. Working and waiting blend into their preset and back. The orb and the number of dots stay yours.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -234,7 +234,7 @@ struct ClaudeCodeSection: View {
                 .frame(width: 7, height: 7)
             VStack(alignment: .leading, spacing: 1) {
                 Text(on ? title + " (now)" : title).fontWeight(on ? .bold : .regular)
-                Text(detail).font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(detail).font(.callout).foregroundStyle(.secondary)
             }
             .fixedSize()
             Spacer(minLength: 4)
@@ -414,7 +414,7 @@ private struct TestSpeechControls: View {
             }
             .controlSize(.regular)
             Text(speech.problem ?? "Plays a short passage out loud in your Mac's voice, and the orb reacts as it does to Claude. It keeps playing while you change sliders in the other tabs.")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(speech.problem == nil ? Color.secondary : .orange)
                 .fixedSize(horizontal: false, vertical: true)
         }
