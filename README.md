@@ -23,7 +23,7 @@ cd murmur
 make run
 ```
 
-`make run` builds a release binary with SwiftPM, wraps it in `build/Murmur.app`, signs it, and opens it. `make build` builds without opening; `make clean` starts over.
+`make run` builds a release binary with SwiftPM, wraps it in `build/Murmur.app`, signs it, and opens it. `make build` builds without opening; `make clean` starts over. `scripts/make-icon.sh` redraws the app icon from the app's own orb.
 
 **Signing is automatic and needs no Apple account.** The build uses the first "Apple Development" certificate in your keychain if you have one, and otherwise signs ad-hoc. Both run fine on your own Mac. The only difference: with ad-hoc signing, macOS asks for the Screen Recording permission again after every rebuild, because the signature changes each time. To make the permission stick, create a free Apple Development certificate (Xcode, Settings, Accounts, your Apple ID, Manage Certificates, +, Apple Development), or pick an identity with `SIGN_IDENTITY="…" make run`.
 
