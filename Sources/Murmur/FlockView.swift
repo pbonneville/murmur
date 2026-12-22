@@ -21,6 +21,8 @@ struct FlockView: View {
     /// A little under 1/60 and 1/30, so a frame that's a hair early isn't
     /// skipped. On a 120 Hz display this still means 60 and 30.
     private static let livelyInterval = 1.0 / 66, quietInterval = 1.0 / 33
+    /// The liquid backdrop counts from here: small numbers keep it smooth.
+    private static let opened = CACurrentMediaTime()
 
     var body: some View {
         TimelineView(.animation(minimumInterval: lively ? Self.livelyInterval : Self.quietInterval)) { _ in
@@ -57,7 +59,14 @@ struct FlockView: View {
             // would wash them out completely on a white backdrop.
             .background {
                 if let backdropRadius {
-                    CenteredDisc(radius: backdropRadius).fill(Backdrop.color(shown)).allowsHitTesting(false)
+                    if shown.backdropLiquid > 0.001, LiquidRenderer.shared != nil {
+                        LiquidDisc(look: LiquidLook(
+                            color: SIMD4(shown.backdropRed, shown.backdropGreen, shown.backdropBlue, shown.backdropOpacity),
+                            radius: Float(backdropRadius), time: Float((now - Self.opened).truncatingRemainder(dividingBy: 36_000)),
+                            shine: shown.backdropLiquid, level: snapshot.level * snapshot.gather))
+                    } else {
+                        CenteredDisc(radius: backdropRadius).fill(Backdrop.color(shown)).allowsHitTesting(false)
+                    }
                 }
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }

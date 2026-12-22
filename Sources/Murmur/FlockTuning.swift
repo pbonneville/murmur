@@ -141,6 +141,8 @@ struct FlockTuning: Codable, Equatable {
     var depthFade: Float = 1.0
     /// A disc behind the dots: 0 is invisible, 1 solid.
     var backdropOpacity: Float = 1 - 0.12231111
+    /// The backdrop's surface: 0 is flat color, 1 shiny, flowing liquid.
+    var backdropLiquid: Float = 0
     /// Extra points around the backdrop, past the farthest the dots reach.
     var backdropPadding: Float = 26.011944
     var backdropRed: Float = 0.0

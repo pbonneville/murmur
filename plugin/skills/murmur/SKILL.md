@@ -28,7 +28,7 @@ Good places to start:
 | holds the orb longer | `gatherHold`, then `gatherRelease` |
 | sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
 | how the birds shy from the mouse | `mouseReaction` (0 is off) |
-| the circle behind the dots | `backdropOpacity` (0 hides it), `backdropPadding`, and its color in `backdropRed`, `backdropGreen`, `backdropBlue` |
+| the circle behind the dots | `backdropOpacity` (0 hides it), `backdropLiquid` (1 is shiny liquid), `backdropPadding`, and its color in `backdropRed`, `backdropGreen`, `backdropBlue` |
 
 `chaos` and `looseness` overwrite the sliders they control, so set them first and fine-tune after.
 
