@@ -111,6 +111,10 @@ struct FlockTuning: Codable, Equatable {
     var rippleSpeed: Float = 3.0
     var rippleDetail: Float = 2.269993
 
+    /// How far birds dart aside when the mouse pointer moves through the
+    /// flock. 0 is off.
+    var mouseReaction: Float = 0.5
+
     // MARK: Look
     var particleSize: Float = 2.218816
     /// Extra particle size at full loudness (1 = double).

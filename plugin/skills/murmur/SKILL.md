@@ -27,6 +27,7 @@ Good places to start:
 | more or less bounce when the user talks | `listenBounce` for how far, `listenSnap` for how quickly (needs `listenToMe` on in the app options) |
 | holds the orb longer | `gatherHold`, then `gatherRelease` |
 | sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
+| how the birds shy from the mouse | `mouseReaction` (0 is off) |
 | the circle behind the dots | `backdropOpacity` (0 hides it), `backdropPadding`, and its color in `backdropRed`, `backdropGreen`, `backdropBlue` |
 
 `chaos` and `looseness` overwrite the sliders they control, so set them first and fine-tune after.

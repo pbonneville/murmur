@@ -13,6 +13,7 @@ struct FlockView: View {
     /// Opacity of the size guides, eased toward on or off each frame.
     @State private var guideFade = GuideFade()
     @State private var backdrop = Backdrop()
+    @State private var pointer = PointerLocator()
     /// Draw 60 times a second while Claude or the user talks, or the orb is
     /// up; 30 for the slow, quiet murmuration, which halves the work.
     @State private var lively = true
@@ -36,7 +37,8 @@ struct FlockView: View {
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            listenBeat: MicListener.shared.meter.beat(at: now),
-                                           beat: max(meter.beat(at: now), TestSpeech.shared.meter.beat(at: now))))
+                                           beat: max(meter.beat(at: now), TestSpeech.shared.meter.beat(at: now)),
+                                           pointer: shown.mouseReaction > 0 ? pointer.position : nil))
             let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in
@@ -60,6 +62,7 @@ struct FlockView: View {
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
         }
+        .background { PointerAnchor(locator: pointer).allowsHitTesting(false) }
         // Dragging the flock moves the window. Only left-drags on the flock
         // itself land here: the rings and the buttons sit above and take
         // their own drags and clicks, so a ring drag never moves the window.

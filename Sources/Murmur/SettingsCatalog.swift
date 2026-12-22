@@ -34,6 +34,8 @@ enum SettingsCatalog {
                         help: "How many dots (birds) there are. More looks richer but uses more CPU. Changing it starts the flock afresh."),
         ]),
         SettingGroup(title: "Flock", explanation: "How the dots move while Claude is quiet: the murmuration.", settings: [
+            SettingInfo(key: "mouseReaction", label: "Mouse reaction", min: 0, max: 1, isInteger: false,
+                        help: "How far the birds dart aside when you move the mouse through the flock. They drift back when it passes or stops. 0 turns it off."),
             SettingInfo(key: "separationWeight", label: "Separation", min: 0, max: 8, isInteger: false,
                         help: "How hard birds push away from neighbors that get too close. Higher spreads the flock out."),
             SettingInfo(key: "alignmentWeight", label: "Alignment", min: 0, max: 5, isInteger: false,

@@ -59,6 +59,11 @@ final class FlockSimulation {
     private var beatEnvelope: Float = 0
     private var punch: Float = 0
     private var punchVelocity: Float = 0
+    /// The mouse pointer passing through: how far each bird has shied away
+    /// from it (drawn, in the screen plane), and how alarming it is, 0...1.
+    private var shy: [SIMD2<Float>] = []
+    private var alarm: Float = 0
+    private var lastPointer: SIMD2<Float>?
     private var lastTime: Double?
     /// Simulation time: runs at Speed × real time, drives all the motion.
     private var time: Double = 0
@@ -96,7 +101,8 @@ final class FlockSimulation {
     private var sorted: [Int32] = []
 
     func step(now: Double, level: Float, tuning t: FlockTuning, shape: [SIMD2<Float>]? = nil,
-              listen: Float = 0, listenBeat: Float = 0, beat: Float = 0) -> Snapshot {
+              listen: Float = 0, listenBeat: Float = 0, beat: Float = 0,
+              pointer: SIMD2<Float>? = nil) -> Snapshot {
         if positions.count != t.count { reset(count: t.count, tuning: t) }
         setShape(shape)
         let dt = Float(min(max(now - (lastTime ?? now), 0), 1.0 / 15.0))
@@ -166,6 +172,7 @@ final class FlockSimulation {
         }
         snap.lively = gather > 0.001 || level > t.gatherStart * 0.5 || beat > 0.02 || abs(hop) > 0.03
             || (listenBeat > 0.1 && t.listenBounce > 0)
+        if shyAway(&snap.positions, from: pointer, dt: dt, t: t) { snap.lively = true }
         // Claude talking: the orb jumps out with each syllable.
         bounceOrb(&snap.positions, beat: beat, dt: dt, t: t)
         // Shimmer: light on the crests of the density waves, fading out as
@@ -178,6 +185,63 @@ final class FlockSimulation {
             }
         }
         return snap
+    }
+
+    /// Birds near a moving mouse pointer dart aside, as from a hawk, and
+    /// drift back once it has passed or stopped. Only a flock does this, not
+    /// the orb. Applied to what's drawn, like the listening bounce, so it's
+    /// quick whatever the flock's Speed. Returns whether any bird is moved.
+    private func shyAway(_ points: inout [SIMD3<Float>], from pointer: SIMD2<Float>?, dt: Float, t: FlockTuning) -> Bool {
+        guard dt > 0 else { return false }
+        let from = lastPointer ?? pointer
+        lastPointer = pointer
+        var speed: Float = 0
+        if let pointer, let from { speed = simd_length(pointer - from) / dt }
+        // A resting pointer is no threat: the flock closes over it again.
+        let threat = smoothstep(0.05, 0.8, speed)
+        alarm += (threat - alarm) * (1 - exp(-dt / (threat > alarm ? 0.04 : 0.7)))
+
+        let reach = max(t.roamRadius * 0.55, 0.05)
+        let push = t.mouseReaction * alarm * (1 - gather)
+        let end = pointer ?? .zero, start = from ?? end, path = end - start
+        let pathLength2 = simd_length_squared(path)
+        /// The closest the pointer came to a spot since the last frame (it
+        /// can cross the whole flock in one).
+        func closest(to spot: SIMD2<Float>) -> SIMD2<Float> {
+            start + path * (pathLength2 > 0 ? min(max(simd_dot(spot - start, path) / pathLength2, 0), 1) : 1)
+        }
+        let active = push > 0.01 && pointer != nil && simd_length(closest(to: .zero)) < t.roamRadius + reach
+        // Nobody to scare, and everyone's back in place.
+        guard active || !shy.isEmpty else { return false }
+        if shy.count != points.count { shy = Array(repeating: .zero, count: points.count) }
+
+        let camera: Float = 3.2  // as in FlockView
+        let quick = 1 - exp(-dt / 0.09), slow = 1 - exp(-dt / 0.55)
+        var farthest: Float = 0
+        for i in points.indices {
+            var target = SIMD2<Float>.zero
+            let p = points[i]
+            if active {
+                // Where the bird is on screen.
+                let k = camera / max(camera - p.z, 0.1)
+                let spot = SIMD2(p.x, p.y) * k
+                let away = spot - closest(to: spot)
+                let distance = simd_length(away)
+                if distance < reach {
+                    let direction = distance > 0.001 ? away / distance : simd_normalize(SIMD2(homes[i].x, homes[i].y) + 0.001)
+                    target = direction * (reach * 0.75 * push * (1 - distance / reach)) / k
+                }
+            }
+            shy[i] += (target - shy[i]) * (simd_length_squared(target) > simd_length_squared(shy[i]) ? quick : slow)
+            farthest = max(farthest, simd_length_squared(shy[i]))
+            var moved = SIMD3(p.x + shy[i].x, p.y + shy[i].y, p.z)
+            // Never out of the flock's area (or past where it already was).
+            let r = simd_length(moved), limit = max(t.roamRadius, simd_length(p))
+            if r > limit { moved *= limit / r }
+            points[i] = moved
+        }
+        if !active, farthest < 1e-6 { shy = [] }
+        return true
     }
 
     /// Scales what's drawn around the orb's center by the voice's beat.
