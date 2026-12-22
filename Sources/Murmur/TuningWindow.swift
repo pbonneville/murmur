@@ -23,10 +23,15 @@ final class TuningWindow: NSObject, NSWindowDelegate {
         if let panel { return panel }
         let size = NSSize(width: 340, height: 560)
         let p = TuningNSPanel(contentRect: NSRect(origin: .zero, size: size),
-                              styleMask: [.titled, .closable, .resizable, .utilityWindow, .hudWindow],
+                              styleMask: [.titled, .closable, .resizable, .utilityWindow],
                               backing: .buffered, defer: false)
         p.title = "Tuning"
         p.appearance = NSAppearance(named: .darkAqua)
+        // Solid, title bar included, so the text reads well over anything
+        // (macOS's own dark panel style is see-through).
+        p.isOpaque = true
+        p.backgroundColor = NSColor(white: 0.12, alpha: 1)
+        p.titlebarAppearsTransparent = true
         // Above the flock, which itself floats in murmur-only mode.
         p.level = NSWindow.Level(NSWindow.Level.floating.rawValue + 1)
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
