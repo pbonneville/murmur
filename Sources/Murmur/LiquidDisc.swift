@@ -29,8 +29,6 @@ struct LiquidLook {
     /// The outline: see `PuddleShape`.
     var waves = SIMD4<Float>.zero
     var phases = SIMD4<Float>.zero
-    var ripples = SIMD4<Float>.zero
-    var ripplePhases = SIMD4<Float>.zero
     var lift: Float = 0
 }
 
@@ -63,7 +61,6 @@ final class LiquidView: NSView {
         let fit = shape.fitted(radius: look.radius * Float(scale), half: Float(min(size.width, size.height)) / 2)
         pixels.radius = fit.radius
         (pixels.waves, pixels.phases, pixels.lift) = (fit.shape.waves, fit.shape.phases, fit.shape.lift)
-        (pixels.ripples, pixels.ripplePhases) = (fit.shape.ripples, fit.shape.ripplePhases)
         renderer.draw(pixels, into: drawable.texture)?.present(drawable)
         renderer.commit()
     }
@@ -127,7 +124,7 @@ final class LiquidRenderer {
         #include <metal_stdlib>
         using namespace metal;
 
-        struct Look { float2 size, center; float4 color; float radius, time, shine, level; float4 waves, phases, ripples, ripplePhases; float lift; };
+        struct Look { float2 size, center; float4 color; float radius, time, shine, level; float4 waves, phases; float lift; };
 
         vertex float4 corner(uint i [[vertex_id]]) {
             return float4(i == 1 ? 3 : -1, i == 2 ? 3 : -1, 0, 1);
@@ -158,11 +155,10 @@ final class LiquidRenderer {
             // The rim's distance in this direction (a circle, or a puddle with
             // soft bulges), and how it turns, for which way the lip faces.
             float far = length(d);
-            const float4 count = float4(2, 3, 4, 5), fine = float4(6, 8, 11, 14);
-            float angle = atan2(d.y, d.x);
-            float4 turn = count * angle + look.phases, wave = fine * angle + look.ripplePhases;
-            float rim = 1 + look.lift + dot(look.waves, cos(turn)) + dot(look.ripples, cos(wave));
-            float bend = -dot(look.waves * count, sin(turn)) - dot(look.ripples * fine, sin(wave));
+            const float4 count = float4(2, 3, 5, 6);
+            float4 turn = count * atan2(d.y, d.x) + look.phases;
+            float rim = 1 + look.lift + dot(look.waves, cos(turn));
+            float bend = -dot(look.waves * count, sin(turn));
             float r = far / rim;
             float inside = saturate((1 - r) * rim * look.radius + 0.5);
             if (inside <= 0) return 0;
