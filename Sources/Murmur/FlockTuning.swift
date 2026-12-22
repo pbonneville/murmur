@@ -388,6 +388,12 @@ final class FlockSettings {
     /// The app delegate opens and closes the tuning window.
     @ObservationIgnored var onTuningPanelChange: ((Bool) -> Void)?
 
+    /// How strong the frosted glass's tint is: 0 is just the blur, 1 hides
+    /// what's behind the window. Saved, not part of presets.
+    var glassOpacity: Double = UserDefaults.standard.object(forKey: "glassOpacity") as? Double ?? 0.45 {
+        didSet { UserDefaults.standard.set(glassOpacity, forKey: "glassOpacity") }
+    }
+
     /// How much the frosted glass blurs what's behind the window: 0 is
     /// clear glass, 1 is the heaviest blur. Saved, not part of presets.
     var glassBlur: Double = UserDefaults.standard.object(forKey: "glassBlur") as? Double ?? 0.55 {

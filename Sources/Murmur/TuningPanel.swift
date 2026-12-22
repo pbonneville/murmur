@@ -90,6 +90,18 @@ struct TuningPanel: View {
             }
             .pickerStyle(.segmented)
             ColorPicker(settings.windowBackground == .glass ? "Glass tint" : "Color", selection: windowColor, supportsOpacity: false)
+            if settings.windowBackground == .glass {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text("Glass opacity")
+                        Spacer()
+                        Text(String(format: "%.2f", settings.glassOpacity)).monospacedDigit()
+                    }
+                    Slider(value: $settings.glassOpacity, in: 0...1)
+                        .controlSize(.small)
+                    description("How strong the tint is. 0 is just blurred glass, 1 is solid.")
+                }
+            }
             description("Behind the flock in the normal window. Murmur-only mode is always see-through. Not saved in presets.")
             Divider()
         }

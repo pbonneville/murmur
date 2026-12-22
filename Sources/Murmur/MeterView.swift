@@ -39,8 +39,9 @@ struct MeterView: View {
                 case .glass:
                     // What's behind the window shows through, blurred by the
                     // window itself (MurmurWindow.applyBlur), under a tint
-                    // (black by default, so the flock stays readable).
-                    flockSettings.windowColor.color.opacity(0.45)
+                    // (black by default, so the flock stays readable). Never
+                    // quite clear, or clicks could fall through the window.
+                    flockSettings.windowColor.color.opacity(max(flockSettings.glassOpacity, 0.03))
                 }
             }
             .ignoresSafeArea()
