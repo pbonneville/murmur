@@ -158,12 +158,12 @@ final class LiquidRenderer {
             float inside = saturate((1 - r) * look.radius + 0.5);
             if (inside <= 0) return 0;
 
-            float2 p = d * 0.95 + 3;
+            float2 p = d * 0.80 + 3;
             float e = 0.015, t = look.time;
             float h = height(p, t);
             float2 slope = float2(height(p + float2(e, 0), t) - h, height(p + float2(0, e), t) - h) / e;
             // Rounded over toward the rim, like a drop.
-            float2 lean = -slope * (0.42 + 0.45 * look.level) + d * pow(r, 6.0) * 1.9;
+            float2 lean = -slope * (0.30 + 0.35 * look.level) + d * pow(r, 6.0) * 1.9;
             float3 n = normalize(float3(lean, 1));
             float3 mirror = float3(2 * n.z * n.xy, 2 * n.z * n.z - 1);
 
@@ -172,10 +172,8 @@ final class LiquidRenderer {
             // The rim catches light all the way around, most toward the lamp.
             float edge = pow(r, 14.0) * (0.35 + 0.65 * saturate(dot(d, normalize(float2(-0.4, 0.8))) * 0.6 + 0.5));
             float dark = 1 - max3(look.color.r, look.color.g, look.color.b);
-            // Dark liquids shimmer faintly with color, like oil.
-            float3 film = 0.5 + 0.5 * cos(6.2832 * (float3(0.0, 0.33, 0.67) + h * 1.6 + n.z * 1.4 + t * 0.02));
-            float3 tint = mix(mix(float3(1), look.color.rgb, 0.15 * (1 - dark)), film, 0.38 * dark);
-            float3 wet = body + tint * (room(mirror) * 0.85 + edge * 0.55) * (0.65 + 0.35 * dark);
+            float3 tint = mix(float3(1), look.color.rgb, 0.15 * (1 - dark));
+            float3 wet = body + tint * (room(mirror) * 0.50 + edge * 0.38);
             float3 color = mix(look.color.rgb, wet, look.shine);
             float alpha = look.color.a * inside;
             return float4(saturate(color) * alpha, alpha);
