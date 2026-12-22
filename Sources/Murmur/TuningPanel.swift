@@ -89,6 +89,8 @@ struct TuningPanel: View {
             description("Behind the flock in the normal window. Murmur-only mode is always see-through. Not saved in presets.")
         }
         if settings.tuningTab == .developer {
+            TestSpeechControls()
+            Divider()
             Toggle("Show size guides", isOn: $settings.showSizeGuides)
                 .toggleStyle(.checkbox)
             description("Dashed circles for the orb and the flock's maximum area, labeled with their size on screen. Drag a ring or its dot to resize it.")
@@ -393,6 +395,27 @@ final class SlimScrollerView: NSView {
             scroll.scrollerStyle = .overlay
             scroll.scrollerKnobStyle = .light
             scroll.autohidesScrollers = true
+        }
+    }
+}
+
+/// Plays the test speech, so the tuning can be tried without Claude talking.
+private struct TestSpeechControls: View {
+    private let speech = TestSpeech.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                if speech.isPlaying { speech.stop() } else { speech.start() }
+            } label: {
+                Label(speech.isPlaying ? "Stop Test Speech" : "Test Speech",
+                      systemImage: speech.isPlaying ? "stop.fill" : "play.fill")
+            }
+            .controlSize(.regular)
+            Text(speech.problem ?? "Plays a short passage out loud in your Mac's voice, and the orb reacts as it does to Claude. It keeps playing while you change sliders in the other tabs.")
+                .font(.system(size: 10))
+                .foregroundStyle(speech.problem == nil ? Color.secondary : .orange)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

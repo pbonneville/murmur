@@ -32,11 +32,11 @@ struct FlockView: View {
             let shown = ClaudeActivity.shared.look(tuning, working: settings.stateLook(settings.workingLook),
                                                     waiting: settings.stateLook(settings.waitingLook), now: now)
             let guideAlpha = guideFade.step(now: now, visible: settings.guidesVisible)
-            let snapshot = ClaudeActivity.shared.breathe(simulation.step(now: now, level: meter.level(at: now), tuning: shown,
+            let snapshot = ClaudeActivity.shared.breathe(simulation.step(now: now, level: max(meter.level(at: now), TestSpeech.shared.meter.level(at: now)), tuning: shown,
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            listenBeat: MicListener.shared.meter.beat(at: now),
-                                           beat: meter.beat(at: now)))
+                                           beat: max(meter.beat(at: now), TestSpeech.shared.meter.beat(at: now))))
             let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             Canvas { context, size in

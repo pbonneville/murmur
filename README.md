@@ -52,6 +52,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
 | `ClaudeActivity.swift` | What Claude Code is doing (thinking, waiting), and the temporary look for it |
 | `OrbMark.swift` | The orb mark: the menu bar icon and the app icon |
+| `TestSpeech.swift` | The Developer tab's test speech: speaks a passage and drives the orb with it |
 | `main.swift` | AppKit app delegate that owns the window |
 
 Loudness tuning (`floorDB`, `ceilingDB`, `attack`, `release`) is in `LevelMeter.Tuning`.
@@ -86,7 +87,7 @@ MCP tool call (6) ──▶ OrbCommand ──▶ OrbScene ──▶ renderer (2,
 
 ## Talking to Murmur from Claude (MCP)
 
-While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `revert_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the window's background, the tuning window and its open tab, the size guides) `show_size_guides` and `set_claude_state`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
+While Murmur is running it serves MCP at `http://127.0.0.1:7531/mcp` (localhost only; set another port with `defaults write com.paulbonneville.Murmur mcpPort -int <port>`). Tools: `get_settings`, `set_settings`, `reset_settings`, `list_presets`, `apply_preset`, `save_preset`, `revert_preset`, `delete_preset`, `get_app_options`, `set_app_options` (which Claude app to follow, the window's background, the tuning window and its open tab, the size guides), `show_size_guides`, `set_claude_state`, and `test_speech`. Changes show live and are saved. Every setting and option in the app is controllable this way; new ones must be too.
 
 - **Claude Code:** this repo's `.mcp.json` registers it. Start `claude` in the repo folder and approve the `murmur` server when asked. From anywhere else: `claude mcp add --transport http murmur http://127.0.0.1:7531/mcp`.
 - **Claude Code, everywhere, with the plugin:** `/plugin install murmur --marketplace pbonneville/murmur` adds the connection, a skill that knows how to tune Murmur, and hooks that show what Claude Code is doing (see below). To try it from a clone without installing: `claude --plugin-dir ./plugin`.

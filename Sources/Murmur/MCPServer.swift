@@ -352,6 +352,11 @@ final class MurmurMCP {
             ClaudeActivity.shared.report(report, session: id("session"), agent: id("agent"), tool: id("tool"))
             return ("Showing: \(ClaudeActivity.shared.state().rawValue).", false)
 
+        case "test_speech":
+            guard let play = args["play"] as? Bool else { return ("Pass \"play\": true or false.", true) }
+            if play { TestSpeech.shared.start() } else { TestSpeech.shared.stop() }
+            return (play ? "Playing the test speech out loud; the orb reacts as it does to Claude." : "Test speech stopped.", false)
+
         case "clear_shape":
             settings.clearShape()
             return ("Shape cleared: the flock is free again.", false)
@@ -444,6 +449,7 @@ final class MurmurMCP {
                 + (MicListener.shared.detail.isEmpty ? "" : ": " + MicListener.shared.detail),
             "shape": settings.shapeName ?? "",
             "claudeState": ClaudeActivity.shared.state().rawValue,
+            "testSpeech": TestSpeech.shared.problem ?? (TestSpeech.shared.isPlaying ? "playing" : "off"),
             "claudeHooks": claudeHooks,
             "workingLook": settings.workingLook,
             "waitingLook": settings.waitingLook,
@@ -451,7 +457,7 @@ final class MurmurMCP {
             "window": frameReport(window()),
             "tuningWindow": frameReport(tuningWindow()),
             "status": status,
-            "voiceLevel": Int((capture.meter.level(at: CACurrentMediaTime()) * 100).rounded()),
+            "voiceLevel": Int((max(capture.meter.level(at: CACurrentMediaTime()), TestSpeech.shared.meter.level(at: CACurrentMediaTime())) * 100).rounded()),
         ]
     }
 
@@ -522,6 +528,15 @@ final class MurmurMCP {
                                "agent": ["type": "string"],
                                "tool": ["type": "string"]],
                 "required": ["state"],
+            ],
+        ],
+        [
+            "name": "test_speech",
+            "description": "Play (or stop) a short test passage, about 20 seconds, out loud through the Mac's speakers in its own voice. The orb reacts as it does to Claude's voice, so tuning can be watched without Claude talking. It makes sound, so only play it when the user wants to hear it. testSpeech in get_app_options says whether it's playing.",
+            "inputSchema": [
+                "type": "object",
+                "properties": ["play": ["type": "boolean"]],
+                "required": ["play"],
             ],
         ],
         [

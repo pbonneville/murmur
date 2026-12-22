@@ -39,6 +39,8 @@ Presets hold every slider. `save_preset` replaces a preset of the same name, `de
 
 `get_app_options` and `set_app_options` cover the rest: murmur-only mode (just the flock, floating over other windows), the window's place, size and background, the tuning window, the size guides, which Claude app it listens to, and the microphone.
 
+`test_speech` plays a 20 second passage out loud in the Mac's voice, and the orb reacts as it does to Claude, so the user can watch a change to the orb. It makes sound, so ask first.
+
 `form_shape` makes the flock loosely form an SF Symbol such as `heart.fill`; `clear_shape` lets it go. Filled symbols read best.
 
 ## What Claude Code is doing
