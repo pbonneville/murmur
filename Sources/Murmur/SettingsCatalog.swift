@@ -128,6 +128,8 @@ enum SettingsCatalog {
         SettingGroup(title: "Look", explanation: "The dots' size, brightness, glow and color, and the backdrop behind them (the number of dots is in the Feel tab).", settings: [
             SettingInfo(key: "particleSize", label: "Particle size", min: 0.5, max: 8, isInteger: false,
                         help: "Size of each particle."),
+            SettingInfo(key: "flockDotSize", label: "Flock dot size", min: 0.5, max: 3, isInteger: false,
+                        help: "How big the dots are while they fly as a flock, compared with Particle size. 1 is the same, 2 is twice as big. The orb's dots don't change; they ease between the two as the orb forms."),
             SettingInfo(key: "loudSizeBoost", label: "Loud size boost", min: 0, max: 4, isInteger: false,
                         help: "How much particles grow when Claude is loud."),
             SettingInfo(key: "quietBrightness", label: "Quiet brightness", min: 0, max: 1, isInteger: false,

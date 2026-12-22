@@ -117,6 +117,12 @@ struct FlockTuning: Codable, Equatable {
 
     // MARK: Look
     var particleSize: Float = 2.218816
+    /// How big the dots are while they're a flock, times `particleSize`.
+    var flockDotSize: Float = 1
+
+    /// The dots' size in points before any loudness boost, easing from the
+    /// flock's size to the orb's as they gather.
+    func dotSize(gather: Float) -> Float { particleSize * (flockDotSize + (1 - flockDotSize) * gather) }
     /// Extra particle size at full loudness (1 = double).
     var loudSizeBoost: Float = 0.66860217
     var quietBrightness: Float = 0.6857184

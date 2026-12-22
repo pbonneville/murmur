@@ -159,7 +159,7 @@ struct FlockView: View {
         let shadeCount = shades.count
         let levels = s.glints.isEmpty ? 1 : 4
         var paths = Array(repeating: Path(), count: bands * shadeCount * levels)
-        let baseSize = CGFloat(t.particleSize) * (1 + CGFloat(t.loudSizeBoost) * level * gather)
+        let baseSize = CGFloat(t.dotSize(gather: s.gather)) * (1 + CGFloat(t.loudSizeBoost) * level * gather)
         // Depth is measured across the flock's own front-to-back span this
         // frame, so the back of the flock is always the farthest band.
         var zMin = Float.greatestFiniteMagnitude, zMax = -Float.greatestFiniteMagnitude
@@ -267,11 +267,11 @@ final class Backdrop {
         }
         // The user's voice can swell the flock past its guide (1.22 times it,
         // measured), so with little padding the disc gives way to hold it.
-        let flock = max(Self.flockRadius(t), CGFloat(farthest.squareRoot() + t.particleSize))
+        let flock = max(Self.flockRadius(t), CGFloat(farthest.squareRoot() + t.dotSize(gather: s.gather)))
         guard s.gather > 0.001 else { fitted = nil; return flock }
         // Eased so single dots don't make it twitch: quick to grow, a little
         // slower to shrink, but never so slow that a dot gets out.
-        let wanted = farthest.squareRoot() + t.particleSize + t.backdropPadding
+        let wanted = farthest.squareRoot() + t.dotSize(gather: s.gather) + t.backdropPadding
         let old = fitted ?? wanted
         let eased = old + (wanted - old) * (1 - exp(-dt / (wanted > old ? 0.05 : 0.12)))
         let fit = max(eased, wanted - t.backdropPadding / 2)
