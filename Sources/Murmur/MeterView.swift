@@ -123,15 +123,15 @@ extension MeterView {
                 .fixedSize()
                 .frame(maxWidth: 160, alignment: .trailing)
                 .padding(.trailing, 6)
-            ControlButton(symbol: "bird",
+            ControlButton(image: Image(nsImage: OrbMark.buttonImage),
                           help: "Murmur-only: just the flock, floating over other windows. Press Esc to come back.") {
                 flockSettings.murmurOnly = true
             }
-            ControlButton(symbol: flockSettings.showSizeGuides ? "circle.circle.fill" : "circle.circle",
+            ControlButton(image: Image(systemName: flockSettings.showSizeGuides ? "circle.circle.fill" : "circle.circle"),
                           help: "Show or hide the size guides (drag a ring to resize)") {
                 flockSettings.showSizeGuides.toggle()
             }
-            ControlButton(symbol: "slider.horizontal.3", help: "Open or close the tuning window") {
+            ControlButton(image: Image(systemName: "slider.horizontal.3"), help: "Open or close the tuning window") {
                 flockSettings.showTuningPanel.toggle()
             }
         }
@@ -143,14 +143,14 @@ extension MeterView {
 
 /// A quiet icon button with a generous hit area.
 private struct ControlButton: View {
-    let symbol: String
+    let image: Image
     let help: String
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
+            image
                 .font(.system(size: 17))
                 .frame(width: 34, height: 34)
                 .contentShape(Rectangle())

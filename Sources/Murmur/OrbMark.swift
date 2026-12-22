@@ -1,7 +1,8 @@
 import AppKit
 
-/// Murmur's mark: an orb with wavy bands across it. The menu bar icon and
-/// the app icon (scripts/make-icon.sh) both draw it, so they always match.
+/// Murmur's mark: an orb with wavy bands across it. The menu bar icon, the
+/// window's murmur-only button and the app icon (scripts/make-icon.sh) all
+/// draw it, so they always match.
 enum OrbMark {
     /// Draws the mark in the current graphics context and color. `size` is
     /// the side of the square it's designed to fill, 18 points in the menu bar.
@@ -38,10 +39,15 @@ enum OrbMark {
     }
 
     /// For the menu bar: a template image, so macOS colors it for light and dark.
-    static var menuBarImage: NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+    static var menuBarImage: NSImage { template(side: 18) }
+
+    /// For the window's murmur-only button, as big as the symbols beside it.
+    static let buttonImage = template(side: 19)
+
+    private static func template(side: CGFloat) -> NSImage {
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
             NSColor.black.setStroke()
-            draw(center: NSPoint(x: rect.midX, y: rect.midY), size: 18)
+            draw(center: NSPoint(x: rect.midX, y: rect.midY), size: side)
             return true
         }
         image.isTemplate = true
