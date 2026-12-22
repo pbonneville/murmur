@@ -146,6 +146,8 @@ struct FlockTuning: Codable, Equatable {
     /// How irregular a puddle the backdrop relaxes into while it's a flock.
     /// 0 keeps it a perfect circle.
     var puddleRandomness: Float = 0
+    /// How much the puddle keeps morphing. 0 settles into one shape and holds.
+    var puddleMotion: Float = 0
     /// Extra points around the backdrop, past the farthest the dots reach.
     var backdropPadding: Float = 26.011944
     var backdropRed: Float = 0.0

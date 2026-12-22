@@ -166,6 +166,8 @@ enum SettingsCatalog {
                         help: "Makes the backdrop look like a puddle of poured paint in its own color (oil in black): flat in the middle, with a shiny, rounded edge that creeps very slowly. 0 is flat color. Backdrop opacity has to be above 0 to see it."),
             SettingInfo(key: "puddleRandomness", label: "Puddle randomness", min: 0, max: 1, isInteger: false,
                         help: "After Claude stops talking, the backdrop slowly relaxes from a circle into a puddle, a different one each time, and pulls back into a perfect circle for the orb. This is how irregular the puddle is, not how far it spreads: low is a soft oval, high is a wavy splat with round lobes. 0 keeps it a circle."),
+            SettingInfo(key: "puddleMotion", label: "Puddle motion", min: 0, max: 1, isInteger: false,
+                        help: "How much the puddle keeps slowly morphing and shifting while it's a flock. 0 flows out to one shape and holds still. Needs Puddle randomness above 0."),
             SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
                         help: "Extra space, in points, around the dots. While they swarm the backdrop is a fixed circle, the flock guide plus this padding; while Claude talks it hugs the orb, growing and shrinking with it. It stops at the window's edge."),
         ]),

@@ -250,7 +250,7 @@ final class Backdrop {
         let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
         let dt = Float(min(max(now - lastTime, 0), 0.25))
         lastTime = now
-        shape = flow.step(gather: s.gather, randomness: t.puddleRandomness, dt: dt)
+        shape = flow.step(gather: s.gather, randomness: t.puddleRandomness, motion: t.puddleMotion, dt: dt)
 
         // The farthest any dot lands from the center on screen, squared.
         var farthest: Float = 0

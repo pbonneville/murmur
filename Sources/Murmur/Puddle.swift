@@ -81,6 +81,12 @@ struct PuddleShape {
 /// different one each time, and draws it back into a circle for the orb.
 struct PuddleFlow {
     private var shape = PuddleShape.random()
+    /// How fast each set of bulges drifts around the rim, in radians a second
+    /// at full motion. Different speeds and ways, so the blob morphs and never
+    /// just spins.
+    private var drift = Self.randomDrift()
+    /// Where the bulges are in swelling and shrinking.
+    private var breath: Float = 0
     /// 0 to 1 over `duration` seconds since the orb let go.
     private var progress: Float = 0
     private static let duration: Float = 8
@@ -88,19 +94,33 @@ struct PuddleFlow {
     /// bit more at high randomness so there's room for curves between lobes.
     private static func spread(_ randomness: Float) -> Float { 0.12 + 0.14 * randomness }
 
-    mutating func step(gather: Float, randomness: Float, dt: Float) -> PuddleShape {
+    mutating func step(gather: Float, randomness: Float, motion: Float, dt: Float) -> PuddleShape {
         if gather > 0.9 {
-            if progress > 0 { shape = .random() }
+            if progress > 0 {
+                shape = .random()
+                drift = Self.randomDrift()
+            }
             progress = 0
             return .circle
         }
         progress = min(progress + dt / Self.duration, 1)
         guard randomness > 0 else { return .circle }
+        // Moved along step by step, so changing the motion never jumps.
+        shape.phases += drift * motion * dt
+        breath += motion * dt
+        var now = shape
+        for i in 0..<4 { now.waves[i] *= 1 + 0.45 * sin(breath * (0.31 + 0.11 * Float(i)) + Float(i) * 1.7) }
         // Like poured paint: it runs out, then slower and slower to a stop.
         let run = 1 - pow(1 - progress, 3)
         let free = 1 - gather
         // The lowest settings fade in, so there's no jump up from the circle.
         let reach = Self.spread(randomness) * min(randomness / 0.15, 1)
-        return shape.shaped(randomness: randomness).scaled(by: reach * run * free * free * (3 - 2 * free))
+        return now.shaped(randomness: randomness).scaled(by: reach * run * free * free * (3 - 2 * free))
+    }
+
+    private static func randomDrift() -> SIMD4<Float> {
+        var d = SIMD4<Float>.zero
+        for i in 0..<4 { d[i] = .random(in: 0.3...0.6) * (Bool.random() ? 1 : -1) }
+        return d
     }
 }
