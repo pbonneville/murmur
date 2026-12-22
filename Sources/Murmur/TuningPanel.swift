@@ -84,10 +84,14 @@ struct TuningPanel: View {
             Divider()
         }
         if settings.tuningTab == .look {
-            Picker("Window background", selection: $settings.windowBackground) {
+            Text("Window Background").font(.headline)
+            Picker("Style", selection: $settings.windowBackground) {
                 ForEach(WindowBackground.allCases) { Text($0.title).tag($0) }
             }
+            .pickerStyle(.segmented)
+            ColorPicker(settings.windowBackground == .glass ? "Glass tint" : "Color", selection: windowColor, supportsOpacity: false)
             description("Behind the flock in the normal window. Murmur-only mode is always see-through. Not saved in presets.")
+            Divider()
         }
         if settings.tuningTab == .developer {
             TestSpeechControls()
@@ -150,6 +154,11 @@ struct TuningPanel: View {
             ColorPicker(title, selection: colorBinding(keys), supportsOpacity: false)
             description(help)
         }
+    }
+
+    private var windowColor: Binding<Color> {
+        Binding(get: { settings.windowColor.color },
+                set: { if let color = WindowColor($0) { settings.windowColor = color } })
     }
 
     private func colorBinding(_ keys: [String]) -> Binding<Color> {

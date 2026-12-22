@@ -225,13 +225,13 @@ final class Backdrop {
 
     static func color(_ t: FlockTuning) -> Color {
         Color(.sRGB, red: Double(t.backdropRed), green: Double(t.backdropGreen), blue: Double(t.backdropBlue),
-              opacity: 1 - Double(t.backdropTransparency))
+              opacity: Double(t.backdropOpacity))
     }
 
     /// The disc's radius for this frame, or nil when hidden.
     @MainActor
     func radius(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, now: Double) -> CGFloat? {
-        guard t.backdropTransparency < 0.999 else { return nil }
+        guard t.backdropOpacity > 0.001 else { return nil }
         let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
         let dt = Float(min(max(now - lastTime, 0), 0.25))
         lastTime = now

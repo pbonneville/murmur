@@ -318,6 +318,10 @@ final class MurmurMCP {
                     if let kind = (value as? String).flatMap({ WindowBackground(rawValue: $0.lowercased()) }) {
                         settings.windowBackground = kind; changed.append(key)
                     } else { bad.append(key) }
+                case "windowColor":
+                    if let color = (value as? String).flatMap(WindowColor.init(hex:)) {
+                        settings.windowColor = color; changed.append(key)
+                    } else { bad.append(key) }
                 case "windowVisible":
                     if let on = value as? Bool, let w = window() {
                         if on { NSApp.activate(); w.makeKeyAndOrderFront(nil) } else { w.orderOut(nil) }
@@ -440,6 +444,7 @@ final class MurmurMCP {
             "murmurOnly": settings.murmurOnly,
             "windowVisible": window()?.isVisible ?? false,
             "windowBackground": settings.windowBackground.rawValue,
+            "windowColor": settings.windowColor.hex,
             "windowBackgroundChoices": WindowBackground.allCases.map(\.rawValue),
             "glassBlur": settings.glassBlur,
             "listenToMe": MicListener.shared.enabled,
@@ -542,12 +547,12 @@ final class MurmurMCP {
         ],
         [
             "name": "get_app_options",
-            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the normal window's background (windowBackground, windowBackgroundChoices), the capture status, what Claude Code is doing (claudeState) and whether its hooks are installed, on and being heard from (claudeHooks; read only), the look for each state (workingLook, waitingLook, stateLookChoices), the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
+            "description": "Murmur's app options and status: which Claude app it listens to (source: duet, desktop or both), whether the size guides and the tuning window are showing, whether murmur-only mode is on, the normal window's background (windowBackground, windowBackgroundChoices, windowColor), the capture status, what Claude Code is doing (claudeState) and whether its hooks are installed, on and being heard from (claudeHooks; read only), the look for each state (workingLook, waitingLook, stateLookChoices), the current voice level (0-100), and listening to the user: listenToMe, micInput, micInputs (the inputs to choose from) and micStatus. The user's live loudness is deliberately not reported: any local program can reach this server, and it shouldn't be able to tell when the user is talking.",
             "inputSchema": ["type": "object", "properties": [String: Any]()],
         ],
         [
             "name": "set_app_options",
-            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (open or close the tuning window, which holds every slider), tuningTab (which of its tabs is open), tuningWindow (its place and size, like window), workingLook and waitingLook (what the flock shows while Claude Code works or waits for the user: a preset's name, \"Built-in\" for Murmur's own blue or amber look, or \"No change\"; stateLookChoices in get_app_options lists them; the orb and the number of dots stay as set), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), windowBackground (what's behind the flock in the normal window: \"black\"; \"gradient\", a subtle deep navy to black; or \"glass\", the default, see-through frosted glass; murmur-only mode is always see-through), glassBlur (with the glass background, how much it blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone, and ignores noise that isn't a voice; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
+            "description": "Change app options (any subset): source (\"duet\", \"desktop\" or \"both\": which Claude app's voice to follow), sizeGuides (show the size rings), tuningPanel (open or close the tuning window, which holds every slider), tuningTab (which of its tabs is open), tuningWindow (its place and size, like window), workingLook and waitingLook (what the flock shows while Claude Code works or waits for the user: a preset's name, \"Built-in\" for Murmur's own blue or amber look, or \"No change\"; stateLookChoices in get_app_options lists them; the orb and the number of dots stay as set), murmurOnly (true: just the flock on a see-through, borderless window floating above other windows; false: the normal window), windowVisible (show or hide Murmur's window), windowBackground (what's behind the flock in the normal window: \"glass\", the default, see-through frosted glass; or \"solid\"; murmur-only mode is always see-through), windowColor (\"#RRGGBB\": the solid background's color, or the glass's tint; black by default), glassBlur (with the glass background, how much it blurs what's behind it, 0 clear to 1 full blur), listenToMe (true: the flock bounces lightly while the user talks, from the microphone, and ignores noise that isn't a voice; macOS asks for microphone permission the first time; the Listening bounce setting sets how much), micInput (which input to listen to: a name from micInputs in get_app_options, or \"default\"), shape (an SF Symbol name for the flock to loosely form, or \"\" to clear it), window ({x, y, width, height} in screen points, any subset; y is the bottom edge, as macOS counts it).",
             "inputSchema": [
                 "type": "object",
                 "properties": [
@@ -560,6 +565,7 @@ final class MurmurMCP {
                     "waitingLook": ["type": "string"],
                     "windowVisible": ["type": "boolean"],
                     "windowBackground": ["type": "string", "enum": WindowBackground.allCases.map(\.rawValue)],
+                    "windowColor": ["type": "string"],
                     "glassBlur": ["type": "number", "minimum": 0, "maximum": 1],
                     "listenToMe": ["type": "boolean"],
                     "micInput": ["type": "string"],

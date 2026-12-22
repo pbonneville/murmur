@@ -135,8 +135,8 @@ struct FlockTuning: Codable, Equatable {
     /// How faint the back of the flock is (0 to 1); dots brighten quickly
     /// as they come forward.
     var depthFade: Float = 1.0
-    /// A see-through disc behind the dots: 0 is solid, 1 invisible.
-    var backdropTransparency: Float = 0.12231111
+    /// A disc behind the dots: 0 is invisible, 1 solid.
+    var backdropOpacity: Float = 1 - 0.12231111
     /// Extra points around the backdrop, past the farthest the dots reach.
     var backdropPadding: Float = 26.011944
     var backdropRed: Float = 0.0
@@ -305,9 +305,13 @@ final class FlockSettings {
         else { return defaults }
         // Saved before the shimmer had a color and the flock a backdrop:
         // keep that look (white, none) rather than take today's defaults.
-        for (key, before) in ["shimmerRed": 1.0, "shimmerGreen": 1, "shimmerBlue": 1, "backdropTransparency": 1]
+        for (key, before) in ["shimmerRed": 1.0, "shimmerGreen": 1, "shimmerBlue": 1, "backdropOpacity": 0]
         where saved[key] == nil { merged[key] = before }
         merged.merge(saved) { _, new in new }
+        // The backdrop's slider used to run the other way.
+        if saved["backdropOpacity"] == nil, let old = (saved["backdropTransparency"] as? NSNumber)?.floatValue {
+            merged["backdropOpacity"] = 1 - old
+        }
         guard let mergedData = try? JSONSerialization.data(withJSONObject: merged),
               let tuning = try? JSONDecoder().decode(FlockTuning.self, from: mergedData)
         else { return defaults }
@@ -369,12 +373,16 @@ final class FlockSettings {
     }
     /// The normal window's background. Saved, but not part of presets.
     /// Murmur-only mode has no background, whatever this says.
-    var windowBackground = UserDefaults.standard.string(forKey: "windowBackground")
-        .flatMap(WindowBackground.init(rawValue:)) ?? .glass {
+    var windowBackground = WindowBackground.saved {
         didSet {
+            UserDefaults.standard.set(windowColor.hex, forKey: "windowColor")
             UserDefaults.standard.set(windowBackground.rawValue, forKey: "windowBackground")
             if windowBackground != oldValue { onWindowBackgroundChange?(windowBackground) }
         }
+    }
+    /// The solid background's color, or the frosted glass's tint.
+    var windowColor = WindowColor.saved {
+        didSet { UserDefaults.standard.set(windowColor.hex, forKey: "windowColor") }
     }
     @ObservationIgnored var onWindowBackgroundChange: ((WindowBackground) -> Void)?
     /// The app delegate opens and closes the tuning window.
@@ -466,25 +474,6 @@ final class FlockSettings {
     private func save() {
         if let data = try? JSONEncoder().encode(tuning) {
             UserDefaults.standard.set(data, forKey: Self.key)
-        }
-    }
-}
-
-/// What's behind the flock in the normal window.
-enum WindowBackground: String, CaseIterable, Identifiable {
-    /// Solid black: looks the same in every recording.
-    case black
-    /// A subtle fade from deep navy at the top to black.
-    case gradient
-    /// Frosted glass (the default): what's behind the window shows through, blurred.
-    case glass
-
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .black: "Black"
-        case .gradient: "Navy to black"
-        case .glass: "Frosted glass"
         }
     }
 }

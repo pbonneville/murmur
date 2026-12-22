@@ -52,6 +52,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
 | `ClaudeActivity.swift` | What Claude Code is doing (thinking, waiting), and the temporary look for it |
 | `OrbMark.swift` | The orb mark: the menu bar icon and the app icon |
+| `WindowBackground.swift` | The window's frosted glass or solid background, and its color |
 | `TestSpeech.swift` | The Developer tab's test speech: speaks a passage and drives the orb with it |
 | `main.swift` | AppKit app delegate that owns the window |
 

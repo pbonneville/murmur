@@ -1,6 +1,6 @@
 {
   "name": "murmur",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Connects Claude Code to Murmur: tools and a skill to tune the flock, and hooks that show when Claude is thinking, waiting for you, or done.",
   "author": {
     "name": "Paul Bonneville",

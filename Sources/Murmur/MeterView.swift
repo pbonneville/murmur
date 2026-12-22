@@ -34,16 +34,13 @@ struct MeterView: View {
         .background {
             Group {
                 switch flockSettings.windowBackground {
-                case .black:
-                    Color.black
-                case .gradient:
-                    LinearGradient(colors: [Color(red: 0.035, green: 0.06, blue: 0.16), .black],
-                                   startPoint: .top, endPoint: .bottom)
+                case .solid:
+                    flockSettings.windowColor.color
                 case .glass:
                     // What's behind the window shows through, blurred by the
-                    // window itself (MurmurWindow.applyBlur), under a dark
-                    // tint so the flock stays readable.
-                    Color.black.opacity(0.45)
+                    // window itself (MurmurWindow.applyBlur), under a tint
+                    // (black by default, so the flock stays readable).
+                    flockSettings.windowColor.color.opacity(0.45)
                 }
             }
             .ignoresSafeArea()
