@@ -172,6 +172,8 @@ enum SettingsCatalog {
                         help: "Blurs whatever is behind the backdrop, like frosted glass in its shape, in murmur-only mode (the normal window has its own glass). Lower Backdrop opacity to see through it: around 0.4 tints the glass. 0 is no blur."),
             SettingInfo(key: "backdropLiquid", label: "Backdrop liquid", min: 0, max: 1, isInteger: false,
                         help: "Makes the backdrop look like a puddle of poured paint in its own color (oil in black): flat in the middle, with a shiny, rounded edge that creeps very slowly. 0 is flat color. Backdrop opacity has to be above 0 to see it."),
+            SettingInfo(key: "liquidThickness", label: "Liquid thickness", min: 0, max: 2, isInteger: false,
+                        help: "How thick the liquid looks, by how wide its shiny edge is. 0 is a very thin puddle with a fine line around it, 1 is normal, 2 is thick. Needs Backdrop liquid above 0."),
             SettingInfo(key: "puddleRandomness", label: "Puddle randomness", min: 0, max: 1, isInteger: false,
                         help: "After Claude stops talking, the backdrop slowly relaxes from a circle into a puddle, a different one each time, and pulls back into a perfect circle for the orb. This is how irregular the puddle is, not how far it spreads: low is a soft oval, high is a wavy splat with round lobes. 0 keeps it a circle."),
             SettingInfo(key: "puddleMotion", label: "Puddle motion", min: 0, max: 1, isInteger: false,

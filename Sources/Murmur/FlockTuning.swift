@@ -152,6 +152,8 @@ struct FlockTuning: Codable, Equatable {
     var backdropBlur: Float = 0
     /// The backdrop's surface: 0 is flat color, 1 poured paint with a shiny edge.
     var backdropLiquid: Float = 0
+    /// How thick the liquid looks, times normal: 0 is a thin film.
+    var liquidThickness: Float = 1
     /// How irregular a puddle the backdrop relaxes into while it's a flock.
     /// 0 keeps it a perfect circle.
     var puddleRandomness: Float = 0

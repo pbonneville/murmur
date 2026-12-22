@@ -71,7 +71,8 @@ struct FlockView: View {
                         LiquidDisc(look: LiquidLook(
                             color: SIMD4(shown.backdropRed, shown.backdropGreen, shown.backdropBlue, shown.backdropOpacity),
                             radius: Float(backdropRadius), time: Float((now - Self.opened).truncatingRemainder(dividingBy: 36_000)),
-                            shine: shown.backdropLiquid, level: snapshot.level * snapshot.gather), shape: backdrop.shape)
+                            shine: shown.backdropLiquid, level: snapshot.level * snapshot.gather,
+                            thickness: shown.liquidThickness), shape: backdrop.shape)
                     } else {
                         CenteredDisc(radius: backdropRadius, shape: backdrop.shape).fill(Backdrop.color(shown)).allowsHitTesting(false)
                     }

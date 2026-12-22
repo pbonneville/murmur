@@ -31,6 +31,8 @@ struct LiquidLook {
     var waves = SIMD4<Float>.zero
     var phases = SIMD4<Float>.zero
     var lift: Float = 0
+    /// How thick the puddle looks, times normal: 0 is a thin film.
+    var thickness: Float = 1
 }
 
 final class LiquidView: NSView {
@@ -149,7 +151,7 @@ final class LiquidRenderer: @unchecked Sendable {
         #include <metal_stdlib>
         using namespace metal;
 
-        struct Look { float2 size, center; float4 color; float radius, time, shine, level; float4 waves, phases; float lift; };
+        struct Look { float2 size, center; float4 color; float radius, time, shine, level; float4 waves, phases; float lift, thickness; };
 
         vertex float4 corner(uint i [[vertex_id]]) {
             return float4(i == 1 ? 3 : -1, i == 2 ? 3 : -1, 0, 1);
@@ -195,8 +197,11 @@ final class LiquidRenderer: @unchecked Sendable {
             float2 out = d / max(far, 0.001);
             float uneven = swell(out * 1.5 + float2(t, 4 - t * 0.7)) - 0.5;
             float width = 0.15 + 0.11 * uneven + 0.04 * look.level * swell(out * 2.6 + 9 + t * 4);
+            // A thin film has a narrow lip that rounds over less steeply, but
+            // never so narrow that the shine breaks up.
+            width = clamp(width * look.thickness, 4 / look.radius, 0.6);
             float lip = saturate((r - (1 - width)) / width);
-            float tilt = lip * lip * (3 - 2 * lip) * 1.25;
+            float tilt = lip * lip * (3 - 2 * lip) * mix(0.9, 1.25, saturate(look.thickness));
             // The middle isn't perfectly level, just enough to look wet.
             float2 p = d * 0.8 + 3 + t;
             float e = 0.02, h = swell(p);
