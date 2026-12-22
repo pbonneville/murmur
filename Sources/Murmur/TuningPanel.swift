@@ -18,7 +18,8 @@ enum TuningTab: String, CaseIterable, Identifiable {
 struct TuningPanel: View {
     @Bindable var settings: FlockSettings
 
-    private static let accent = Color(red: 0.95, green: 0.62, blue: 0.45)
+    /// The open tab: a soft white, so the only colors here are the user's own.
+    private static let accent = Color(white: 0.88)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
