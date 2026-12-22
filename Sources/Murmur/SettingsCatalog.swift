@@ -124,7 +124,7 @@ enum SettingsCatalog {
                         help: "How hard each particle is pulled to its spot on the orb. Higher is faster and tighter."),
             SettingInfo(key: "springDamping", label: "Spring damping", min: 0, max: 60, isInteger: false,
                         help: "Calms the pull so particles settle instead of bouncing. Too low wobbles, too high is sluggish."),
-            SettingInfo(key: "gatherHold", label: "Hold after voice stops (s)", min: 0, max: 5, isInteger: false,
+            SettingInfo(key: "gatherHold", label: "Hold after voice stops (s)", min: 0, max: 30, isInteger: false,
                         help: "How long the orb stays together after the voice goes quiet. Bridges pauses between words."),
             SettingInfo(key: "gatherRelease", label: "Release time (s)", min: 0.1, max: 8, isInteger: false,
                         help: "After the hold, how many seconds the orb takes to fade back into the murmuration. Higher is gentler."),
