@@ -35,13 +35,16 @@ struct FlockView: View {
             let shown = ClaudeActivity.shared.look(tuning, working: settings.stateLook(settings.workingLook),
                                                     waiting: settings.stateLook(settings.waitingLook), now: now)
             let guideAlpha = guideFade.step(now: now, visible: settings.guidesVisible)
-            let snapshot = ClaudeActivity.shared.breathe(simulation.step(now: now, level: max(meter.level(at: now), TestSpeech.shared.meter.level(at: now)), tuning: shown,
+            let steady = ClaudeActivity.shared.breathe(simulation.step(now: now, level: max(meter.level(at: now), TestSpeech.shared.meter.level(at: now)), tuning: shown,
                                            shape: settings.shapePoints,
                                            listen: MicListener.shared.meter.level(at: now),
                                            listenBeat: MicListener.shared.meter.beat(at: now),
                                            beat: max(meter.beat(at: now), TestSpeech.shared.meter.beat(at: now)),
                                            pointer: shown.mouseReaction > 0 ? pointer.position : nil))
-            let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, now: now)
+            // The dots and the backdrop swell together, around the center.
+            let breath = shown.breath(at: now, gather: steady.gather)
+            let snapshot = steady.scaled(by: breath)
+            let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, breath: CGFloat(breath), now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
             let blur = shown.backdropOpacity > 0.02 ? shown.backdropBlur : 0
             // macOS blurs behind anything drawn, however faint, so with the
@@ -252,7 +255,7 @@ final class Backdrop {
 
     /// The disc's radius for this frame, or nil when hidden.
     @MainActor
-    func radius(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, now: Double) -> CGFloat? {
+    func radius(around s: FlockSimulation.Snapshot, tuning t: FlockTuning, breath: CGFloat, now: Double) -> CGFloat? {
         guard t.backdropOpacity > 0.001 else { return nil }
         let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
         let dt = Float(min(max(now - lastTime, 0), 0.25))
@@ -267,7 +270,7 @@ final class Backdrop {
         }
         // The user's voice can swell the flock past its guide (1.22 times it,
         // measured), so with little padding the disc gives way to hold it.
-        let flock = max(Self.flockRadius(t), CGFloat(farthest.squareRoot() + t.dotSize(gather: s.gather)))
+        let flock = max(Self.flockRadius(t) * breath, CGFloat(farthest.squareRoot() + t.dotSize(gather: s.gather)))
         guard s.gather > 0.001 else { fitted = nil; return flock }
         // Eased so single dots don't make it twitch: quick to grow, a little
         // slower to shrink, but never so slow that a dot gets out.

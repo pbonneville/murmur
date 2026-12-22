@@ -78,6 +78,8 @@ enum SettingsCatalog {
                         help: "When the flock is sent a shape (an SF Symbol, over MCP), how strongly the birds hold it: low is a loose hint they swirl around, high is a crisp outline. They keep moving either way."),
             SettingInfo(key: "drift", label: "Bird drift", min: 0, max: 1.5, isInteger: false,
                         help: "How much each bird wanders off on its own random path instead of copying the group, so the flock looks looser and less in lockstep. 0 turns it off."),
+            SettingInfo(key: "breathing", label: "Breathing", min: 0, max: 1, isInteger: false,
+                        help: "How deeply the flock and its backdrop breathe while it's quiet: a slow swell and settle, about 5 seconds a breath. 0 is off. It fades away as the orb forms."),
         ]),
         SettingGroup(title: "Orb", explanation: "How the orb looks and moves while Claude talks.", settings: [
             SettingInfo(key: "gatherStart", label: "Gather starts at", min: 0, max: 0.5, isInteger: false,

@@ -157,6 +157,18 @@ struct FlockTuning: Codable, Equatable {
     var puddleRandomness: Float = 0
     /// How much the puddle keeps morphing. 0 settles into one shape and holds.
     var puddleMotion: Float = 0
+    /// How deeply the flock and its backdrop breathe while it's quiet.
+    var breathing: Float = 0
+
+    /// How big the breath makes the flock and its backdrop right now, times
+    /// their normal size: 10 percent either way at 1. In takes 2 seconds, out
+    /// takes 3, and it fades away as the dots gather into the orb.
+    func breath(at now: Double, gather: Float) -> Float {
+        guard breathing > 0 else { return 1 }
+        let p = now.truncatingRemainder(dividingBy: 5) / 5
+        let wave = p < 0.4 ? -cos(.pi * p / 0.4) : cos(.pi * (p - 0.4) / 0.6)
+        return 1 + 0.1 * breathing * Float(wave) * (1 - min(max(gather, 0), 1))
+    }
     /// Extra points around the backdrop, past the farthest the dots reach.
     var backdropPadding: Float = 26.011944
     /// The same while it's a flock: from the flock's circle to the edge.

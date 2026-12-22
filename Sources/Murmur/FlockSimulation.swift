@@ -21,6 +21,14 @@ final class FlockSimulation {
         /// Something quick is going on (a voice, the orb, a bounce), so the
         /// flock should be drawn at the full frame rate.
         var lively = false
+
+        /// The same dots, this much farther from the center.
+        func scaled(by k: Float) -> Snapshot {
+            guard k != 1 else { return self }
+            var s = self
+            for i in s.positions.indices { s.positions[i] *= k }
+            return s
+        }
     }
 
     private var positions: [SIMD3<Float>] = []
