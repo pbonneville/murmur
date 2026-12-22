@@ -25,7 +25,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         UserDefaults.standard.register(defaults: ["NSStatusItem Preferred Position \(Self.autosaveName)": 220])
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = Self.autosaveName
-        item.button?.image = Self.orbIcon
+        item.button?.image = OrbMark.menuBarImage
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -168,47 +168,5 @@ private final class DialView: NSView {
         guard v != last else { return }
         last = v
         onChange(v)
-    }
-}
-
-extension StatusMenu {
-    /// The app icon's bands, traced by hand as points along each one, in the
-    /// menu bar image's 18 by 18 points.
-    private static let bands: [[(x: Double, y: Double)]] = [
-        [(7.8, 16.9), (5.6, 15.8), (3.3, 14.1), (2.4, 12.0), (1.0, 10.7), (1.0, 9.2)],
-        [(3.2, 7.4), (1.9, 6.5), (2.4, 5.1), (3.9, 3.1)],
-        [(10.1, 17.1), (9.8, 15.3), (7.7, 13.1), (4.8, 11.5), (3.6, 10.2), (4.2, 8.3)],
-        [(11.7, 15.8), (13.5, 14.9), (13.5, 13.1), (11.3, 10.6), (8.0, 8.2), (5.3, 5.7), (3.9, 3.1)],
-        [(14.6, 13.8), (15.2, 12.0), (15.8, 10.6), (14.8, 8.6), (12.2, 6.8), (8.9, 5.4), (8.0, 3.9)],
-        [(16.7, 10.1), (17.0, 8.8), (15.6, 6.8), (13.6, 4.9), (11.8, 2.8), (9.8, 0.9)],
-    ]
-
-    /// The app icon's orb as solid lines: its dots would vanish at menu bar
-    /// size. A template image, so macOS colors it for light and dark.
-    fileprivate static var orbIcon: NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            NSColor.black.setStroke()
-            for band in bands {
-                let points = band.map { NSPoint(x: $0.x, y: $0.y) }
-                let line = NSBezierPath()
-                line.lineWidth = 1.3
-                line.lineCapStyle = .round
-                line.lineJoinStyle = .round
-                line.move(to: points[0])
-                // A smooth curve through every point (Catmull-Rom).
-                for i in 0..<points.count - 1 {
-                    let from = points[i], to = points[i + 1]
-                    let before = points[max(i - 1, 0)], after = points[min(i + 2, points.count - 1)]
-                    line.curve(to: to,
-                               controlPoint1: NSPoint(x: from.x + (to.x - before.x) / 6, y: from.y + (to.y - before.y) / 6),
-                               controlPoint2: NSPoint(x: to.x - (after.x - from.x) / 6, y: to.y - (after.y - from.y) / 6))
-                }
-                line.stroke()
-            }
-            return true
-        }
-        image.isTemplate = true
-        image.accessibilityDescription = "Murmur"
-        return image
     }
 }

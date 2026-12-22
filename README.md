@@ -23,7 +23,7 @@ cd murmur
 make run
 ```
 
-`make run` builds a release binary with SwiftPM, wraps it in `build/Murmur.app`, signs it, and opens it. `make build` builds without opening; `make clean` starts over. `scripts/make-icon.sh` redraws the app icon from the app's own orb.
+`make run` builds a release binary with SwiftPM, wraps it in `build/Murmur.app`, signs it, and opens it. `make build` builds without opening; `make clean` starts over. `scripts/make-icon.sh` redraws the app icon from the same drawing as the menu bar icon (`OrbMark.swift`).
 
 **Signing is automatic and needs no Apple account.** The build uses the first "Apple Development" certificate in your keychain if you have one, and otherwise signs ad-hoc. Both run fine on your own Mac. The only difference: with ad-hoc signing, macOS asks for the Screen Recording permission again after every rebuild, because the signature changes each time. To make the permission stick, create a free Apple Development certificate (Xcode, Settings, Accounts, your Apple ID, Manage Certificates, +, Apple Development), or pick an identity with `SIGN_IDENTITY="…" make run`.
 
@@ -51,6 +51,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `MeterView.swift` | Window content: source picker, the flock, a small 0-100 readout, and status and permission messages |
 | `OrbScene.swift` | Not used yet. Commands (`moveTo`, `become`, `backToOrb`) and the orb's target position and shape, for steps 5 and 6 |
 | `ClaudeActivity.swift` | What Claude Code is doing (thinking, waiting), and the temporary look for it |
+| `OrbMark.swift` | The orb mark: the menu bar icon and the app icon |
 | `main.swift` | AppKit app delegate that owns the window |
 
 Loudness tuning (`floorDB`, `ceilingDB`, `attack`, `release`) is in `LevelMeter.Tuning`.
