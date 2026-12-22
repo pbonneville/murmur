@@ -239,10 +239,10 @@ final class Backdrop {
     /// The outline for this frame, set by `radius`.
     private(set) var shape = PuddleShape.circle
 
-    /// The flock's fixed radius in points: the flock guide plus the padding.
+    /// The flock's fixed radius in points: the flock guide plus its padding.
     /// A quiet flock stays inside the guide.
     @MainActor static func flockRadius(_ t: FlockTuning) -> CGFloat {
-        ScreenSize.diameter(radius: t.roamRadius) / 2 + CGFloat(t.backdropPadding)
+        ScreenSize.diameter(radius: t.roamRadius) / 2 + CGFloat(t.flockPadding)
     }
 
     static func color(_ t: FlockTuning) -> Color {

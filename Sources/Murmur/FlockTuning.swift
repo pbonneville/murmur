@@ -159,6 +159,8 @@ struct FlockTuning: Codable, Equatable {
     var puddleMotion: Float = 0
     /// Extra points around the backdrop, past the farthest the dots reach.
     var backdropPadding: Float = 26.011944
+    /// The same while it's a flock: from the flock's circle to the edge.
+    var flockPadding: Float = 26.011944
     var backdropRed: Float = 0.0
     var backdropGreen: Float = 0.0
     var backdropBlue: Float = 0.0
@@ -332,6 +334,8 @@ final class FlockSettings {
         if saved["backdropOpacity"] == nil, let old = (saved["backdropTransparency"] as? NSNumber)?.floatValue {
             merged["backdropOpacity"] = 1 - old
         }
+        // One padding used to do for both the orb and the flock.
+        if saved["flockPadding"] == nil, let both = saved["backdropPadding"] { merged["flockPadding"] = both }
         guard let mergedData = try? JSONSerialization.data(withJSONObject: merged),
               let tuning = try? JSONDecoder().decode(FlockTuning.self, from: mergedData)
         else { return defaults }

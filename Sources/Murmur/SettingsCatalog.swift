@@ -172,8 +172,10 @@ enum SettingsCatalog {
                         help: "After Claude stops talking, the backdrop slowly relaxes from a circle into a puddle, a different one each time, and pulls back into a perfect circle for the orb. This is how irregular the puddle is, not how far it spreads: low is a soft oval, high is a wavy splat with round lobes. 0 keeps it a circle."),
             SettingInfo(key: "puddleMotion", label: "Puddle motion", min: 0, max: 1, isInteger: false,
                         help: "How much the puddle keeps slowly morphing and shifting while it's a flock. 0 flows out to one shape and holds still. Needs Puddle randomness above 0."),
-            SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
-                        help: "Extra space, in points, around the dots. While they swarm the backdrop is a fixed circle, the flock guide plus this padding; while Claude talks it hugs the orb, growing and shrinking with it. It stops at the window's edge."),
+            SettingInfo(key: "backdropPadding", label: "Orb padding", min: 0, max: 150, isInteger: false,
+                        help: "Space, in points, between the orb and the backdrop's edge. The backdrop hugs the orb while Claude talks, growing and shrinking with it."),
+            SettingInfo(key: "flockPadding", label: "Flock padding", min: 0, max: 150, isInteger: false,
+                        help: "Space, in points, between the circle the flock flies in and the backdrop's edge. 0 lets the dots fly right up to it. Dots never leave the backdrop: it grows if they swell past the edge. A puddle spreads out from here, so it leaves more room."),
         ]),
         SettingGroup(title: "Listening", explanation: "The flock swells and springs back lightly while you talk, to show it's listening. It never gathers into the orb; that stays Claude's. It answers voices, not other noise. Nothing is recorded.", settings: [
             SettingInfo(key: "listenBounce", label: "Listening bounce", min: 0, max: 1.5, isInteger: false,
