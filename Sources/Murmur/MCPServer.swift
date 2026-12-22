@@ -482,14 +482,15 @@ final class MurmurMCP {
     }
 
     private static let instructions = """
-        Murmur is the particle visual on Paul's screen that reacts to Claude's voice: \
+        Murmur is the particle visual on the user's screen that reacts to Claude's voice: \
         a starling-like murmuration while Claude is quiet, gathering into a glowing, \
         wavy orb while Claude talks. These tools read and change every setting in its \
         tuning window and manage presets; changes show live and are saved. Call \
         get_settings first to see keys, ranges and what each one does. Values are \
         clamped to each slider's range. get_app_options / set_app_options cover the \
         rest of the app (which Claude app to follow, the size guides, the tuning window). \
-        Moving the orb around the screen and turning it into shapes are not available yet.
+        form_shape makes the flock loosely form a shape. Moving the orb around the screen \
+        is not available yet.
         """
 
     private static let tools: [[String: Any]] = [
@@ -608,7 +609,7 @@ final class MurmurMCP {
         ],
         [
             "name": "delete_preset",
-            "description": "Delete a saved preset. The current settings don't change. Only do this when Paul asks.",
+            "description": "Delete a saved preset. The current settings don't change. Only do this when the user asks.",
             "inputSchema": ["type": "object", "properties": ["name": ["type": "string"]], "required": ["name"]],
         ],
     ]

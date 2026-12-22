@@ -109,6 +109,10 @@ The Flock tab of the tuning window shows whether the hooks are installed and hea
 
 When Claude talks, the orb takes over as usual. With several sessions open, one that's waiting for you shows first. A wait ends only when the thing you were asked about is settled, not when another tool finishes alongside it. The hooks send only the state, the session's and subagent's ids and the tool's name, only to Murmur on this Mac, and do nothing when Murmur isn't running. A state that's never cleared times out: 5 minutes for thinking, 30 for waiting. The tool behind it is `set_claude_state`.
 
+## Credits
+
+Made by [Paul Bonneville](https://paulbonneville.com) for a video journal.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
