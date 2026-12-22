@@ -2,6 +2,7 @@ import AppKit
 import Metal
 import QuartzCore
 import SwiftUI
+import os
 
 /// The backdrop as shiny liquid: the same centered disc in the same color,
 /// flat in the middle with a rounded, glossy lip, drawn on the graphics chip.
@@ -34,6 +35,7 @@ struct LiquidLook {
 
 final class LiquidView: NSView {
     private let metal = CAMetalLayer()
+    private lazy var painter = LiquidPainter(metal)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -52,30 +54,62 @@ final class LiquidView: NSView {
     func show(_ look: LiquidLook, shape: PuddleShape) {
         let scale = window?.backingScaleFactor ?? 2
         let size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
-        guard let renderer = LiquidRenderer.shared, window != nil, size.width >= 1, size.height >= 1 else { return }
+        guard LiquidRenderer.shared != nil, window != nil, size.width >= 1, size.height >= 1 else { return }
         metal.contentsScale = scale
-        if metal.drawableSize != size { metal.drawableSize = size }
-        guard let drawable = metal.nextDrawable() else { return }
         // No bigger than the view, so the window never cuts it off square.
         var pixels = look
         let fit = shape.fitted(radius: look.radius * Float(scale), half: Float(min(size.width, size.height)) / 2)
         pixels.radius = fit.radius
         (pixels.waves, pixels.phases, pixels.lift) = (fit.shape.waves, fit.shape.phases, fit.shape.lift)
-        renderer.draw(pixels, into: drawable.texture)?.present(drawable)
-        renderer.commit()
+        painter.paint(pixels, size: size)
+    }
+}
+
+/// Paints the liquid away from the main thread: getting the next frame to
+/// draw into can wait on the screen, which would hold up the whole app. If
+/// frames come in faster than they're painted, only the newest is kept.
+private final class LiquidPainter: @unchecked Sendable {
+    private struct Work { var painting = false; var next: (look: LiquidLook, size: CGSize)? }
+    private let metal: CAMetalLayer
+    private let queue = DispatchQueue(label: "murmur.liquid", qos: .userInteractive)
+    private let work = OSAllocatedUnfairLock(initialState: Work())
+
+    init(_ metal: CAMetalLayer) { self.metal = metal }
+
+    func paint(_ look: LiquidLook, size: CGSize) {
+        let start = work.withLock { w in
+            w.next = (look, size)
+            defer { w.painting = true }
+            return !w.painting
+        }
+        if start { queue.async { self.run() } }
+    }
+
+    private func run() {
+        while let (look, size) = work.withLock({ w in
+            defer { w.next = nil }
+            if w.next == nil { w.painting = false }
+            return w.next
+        }) {
+            autoreleasepool {
+                if metal.drawableSize != size { metal.drawableSize = size }
+                guard let drawable = metal.nextDrawable(),
+                      let buffer = LiquidRenderer.shared?.draw(look, into: drawable.texture) else { return }
+                buffer.present(drawable)
+                buffer.commit()
+            }
+        }
     }
 }
 
 /// Draws the liquid. nil where there's no Metal; the backdrop then stays flat.
-@MainActor
-final class LiquidRenderer {
+final class LiquidRenderer: @unchecked Sendable {
     static let shared = LiquidRenderer()
     static let pixelFormat = MTLPixelFormat.bgra8Unorm
 
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
-    private var pending: MTLCommandBuffer?
 
     private init?() {
         // Compiled as Murmur runs: a .metal file would need Xcode's separate
@@ -92,8 +126,7 @@ final class LiquidRenderer {
         self.pipeline = pipeline
     }
 
-    /// Queues one frame; `commit` sends it off.
-    @discardableResult
+    /// One frame, ready to commit.
     func draw(_ look: LiquidLook, into texture: MTLTexture) -> MTLCommandBuffer? {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = texture
@@ -109,15 +142,7 @@ final class LiquidRenderer {
         encoder.setFragmentBytes(&look, length: MemoryLayout<LiquidLook>.stride, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
         encoder.endEncoding()
-        pending = buffer
         return buffer
-    }
-
-    @discardableResult
-    func commit() -> MTLCommandBuffer? {
-        defer { pending = nil }
-        pending?.commit()
-        return pending
     }
 
     private static let shader = """
