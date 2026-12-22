@@ -54,7 +54,7 @@ If permission is off, the window explains this and offers buttons to open Settin
 | `OrbMark.swift` | The orb mark: the menu bar icon and the app icon |
 | `WindowBackground.swift` | The window's frosted glass or solid background, and its color |
 | `LiquidDisc.swift` | The backdrop as poured paint with a shiny edge, drawn with Metal (compiled when Murmur runs) |
-| `Puddle.swift` | The backdrop's outline: a circle for the orb, a new random puddle for the flock |
+| `Puddle.swift` | The backdrop's outline: a circle, or (if turned on) a new random puddle each time it's a flock |
 | `PointerLocator.swift` | Where the mouse pointer is over the flock, so the birds can dart aside |
 | `TestSpeech.swift` | The Developer tab's test speech: speaks a passage and drives the orb with it |
 | `main.swift` | AppKit app delegate that owns the window |
