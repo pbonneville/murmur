@@ -43,8 +43,12 @@ struct FlockView: View {
                                            pointer: shown.mouseReaction > 0 ? pointer.position : nil))
             let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
+            let blur = shown.backdropOpacity > 0.02 ? shown.backdropBlur : 0
+            // macOS blurs behind anything drawn, however faint, so with the
+            // blur on the orb's glow has to stop at the backdrop's edge.
+            let edge = settings.murmurOnly && blur > 0 ? backdropRadius.map { CenteredDisc(radius: $0, shape: backdrop.shape) } : nil
             Canvas { context, size in
-                Self.draw(snapshot, tuning: shown, in: &context, size: size)
+                Self.draw(snapshot, tuning: shown, glowEdge: edge?.path(in: CGRect(origin: .zero, size: size)), in: &context, size: size)
                 if guideAlpha > 0.001 {
                     var c = context
                     c.opacity = guideAlpha
@@ -70,7 +74,7 @@ struct FlockView: View {
                 }
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
-            .onChange(of: shown.backdropOpacity > 0.02 ? shown.backdropBlur : 0, initial: true) { _, amount in settings.onBackdropBlurChange?(Double(amount)) }
+            .onChange(of: blur, initial: true) { _, amount in settings.onBackdropBlurChange?(Double(amount)) }
         }
         .background { PointerAnchor(locator: pointer).allowsHitTesting(false) }
         // Dragging the flock moves the window. Only left-drags on the flock
@@ -119,7 +123,7 @@ struct FlockView: View {
             .onEnded { _ in draggingKey = nil }
     }
 
-    private static func draw(_ s: FlockSimulation.Snapshot, tuning t: FlockTuning, in context: inout GraphicsContext, size: CGSize) {
+    private static func draw(_ s: FlockSimulation.Snapshot, tuning t: FlockTuning, glowEdge: Path?, in context: inout GraphicsContext, size: CGSize) {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
         // Sizes are relative to the screen, not the window, so the flock and
         // orb look the same in any window and in a full-screen overlay.
@@ -138,7 +142,9 @@ struct FlockView: View {
         let glowAmount = Double(t.glow) * Double(gather) * (0.35 + 0.65 * Double(level))
         if glowAmount > 0.01 {
             let r = scale * CGFloat(t.orbRadius) * 2.6
-            context.fill(
+            var glow = context
+            if let glowEdge { glow.clip(to: glowEdge) }
+            glow.fill(
                 Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)),
                 with: .radialGradient(
                     Gradient(colors: [color.opacity(glowAmount), color.opacity(glowAmount * 0.3), .clear]),
