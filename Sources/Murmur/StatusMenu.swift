@@ -25,7 +25,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         UserDefaults.standard.register(defaults: ["NSStatusItem Preferred Position \(Self.autosaveName)": 220])
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.autosaveName = Self.autosaveName
-        item.button?.image = NSImage(systemSymbolName: "bird", accessibilityDescription: "Murmur")
+        item.button?.image = Self.orbIcon
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -168,5 +168,38 @@ private final class DialView: NSView {
         guard v != last else { return }
         last = v
         onChange(v)
+    }
+}
+
+extension StatusMenu {
+    /// The app icon's swirling orb, reduced to four bands so it reads at menu
+    /// bar size. A template image, so macOS colors it for light and dark.
+    fileprivate static var orbIcon: NSImage {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            let radius = 7.6, tilt = -38.0 * .pi / 180
+            NSColor.black.setStroke()
+            for longitude in [-82.0, -28, 28, 82].map({ $0 * .pi / 180 }) {
+                let band = NSBezierPath()
+                band.lineWidth = 1.7
+                band.lineCapStyle = .round
+                band.lineJoinStyle = .round
+                for step in 0...24 {
+                    // Down the band, from one end (-1) to the other (1), bowed
+                    // around the ball with a slight S.
+                    let along = -1 + 2 * Double(step) / 24
+                    let latitude = along * 68 * .pi / 180
+                    let x = sin(longitude) * cos(latitude) + 0.13 * sin(along * .pi) * cos(longitude)
+                    let y = sin(latitude)
+                    let point = NSPoint(x: rect.midX + radius * (x * cos(tilt) - y * sin(tilt)),
+                                        y: rect.midY + radius * (x * sin(tilt) + y * cos(tilt)))
+                    if step == 0 { band.move(to: point) } else { band.line(to: point) }
+                }
+                band.stroke()
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Murmur"
+        return image
     }
 }
