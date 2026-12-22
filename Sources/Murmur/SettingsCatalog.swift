@@ -163,7 +163,7 @@ enum SettingsCatalog {
             SettingInfo(key: "backdropOpacity", label: "Backdrop opacity", min: 0, max: 1, isInteger: false,
                         help: "How solid the round backdrop behind the dots is, in the normal window and murmur-only mode. 0 hides it, 1 is fully solid."),
             SettingInfo(key: "backdropLiquid", label: "Backdrop liquid", min: 0, max: 1, isInteger: false,
-                        help: "Turns the backdrop into shiny liquid in its own color: oil in black, wet paint in anything else. It flows slowly and gets choppier while Claude talks. 0 is flat color. Backdrop opacity has to be above 0 to see it."),
+                        help: "Makes the backdrop look like a puddle of poured paint in its own color (oil in black): flat in the middle, with a shiny, rounded edge that creeps very slowly. 0 is flat color. Backdrop opacity has to be above 0 to see it."),
             SettingInfo(key: "backdropPadding", label: "Backdrop padding", min: 0, max: 150, isInteger: false,
                         help: "Extra space, in points, around the dots. While they swarm the backdrop is a fixed circle, the flock guide plus this padding; while Claude talks it hugs the orb, growing and shrinking with it. It stops at the window's edge."),
         ]),

@@ -4,7 +4,7 @@ import QuartzCore
 import SwiftUI
 
 /// The backdrop as shiny liquid: the same centered disc in the same color,
-/// with a slowly flowing, glossy surface drawn on the graphics chip.
+/// flat in the middle with a rounded, glossy lip, drawn on the graphics chip.
 struct LiquidDisc: NSViewRepresentable {
     let look: LiquidLook
 
@@ -23,7 +23,7 @@ struct LiquidLook {
     var time: Float
     /// How shiny, 0 (the flat color) to 1.
     var shine: Float
-    /// Claude's loudness, which makes the surface choppier.
+    /// Claude's loudness, which swells the lip a little.
     var level: Float
 }
 
@@ -135,21 +135,12 @@ final class LiquidRenderer {
         // Broad swells with a little finer ripple on them.
         static float swell(float2 p) { return noise(p) * 0.72 + noise(p * 2.1 + 7.3) * 0.28; }
 
-        // The surface's height: swells folded into each other, so they flow
-        // and curl like a thick liquid instead of just sliding by.
-        static float height(float2 p, float t) {
-            float2 fold = float2(swell(p + float2(0.11, 0.07) * t), swell(p + float2(5.2, 1.3) - float2(0.06, 0.10) * t));
-            return swell(p * 0.9 + 2.4 * fold + 0.05 * t);
-        }
-
-        // What the surface mirrors: a dark room with a long, thin window
-        // light above and a smaller one low on the other side. Thin lights
-        // catch only the folds and edges, which is what makes it look wet.
+        // What the lip mirrors: a long window light above, a dimmer one low
+        // on the other side, and a little of the room all around.
         static float room(float3 r) {
-            float up = dot(r, normalize(float3(-0.38, 0.80, 0.46)));
-            float down = dot(r, normalize(float3(0.60, -0.62, 0.50)));
-            float window = smoothstep(0.80, 0.90, up) * (1 - smoothstep(0.955, 0.99, up) * 0.75);
-            return window + smoothstep(0.92, 0.98, down) * 0.5 + smoothstep(0.1, 1.0, r.y) * 0.07;
+            float up = dot(r, normalize(float3(-0.42, 0.72, 0.55)));
+            float down = dot(r, normalize(float3(0.50, -0.68, 0.54)));
+            return smoothstep(0.62, 0.96, up) + smoothstep(0.74, 0.97, down) * 0.45;
         }
 
         fragment float4 liquid(float4 at [[position]], constant Look &look [[buffer(0)]]) {
@@ -158,22 +149,29 @@ final class LiquidRenderer {
             float inside = saturate((1 - r) * look.radius + 0.5);
             if (inside <= 0) return 0;
 
-            float2 p = d * 0.80 + 3;
-            float e = 0.015, t = look.time;
-            float h = height(p, t);
-            float2 slope = float2(height(p + float2(e, 0), t) - h, height(p + float2(0, e), t) - h) / e;
-            // Rounded over toward the rim, like a drop.
-            float2 lean = -slope * (0.30 + 0.35 * look.level) + d * pow(r, 6.0) * 1.9;
-            float3 n = normalize(float3(lean, 1));
+            // Like paint poured on a table: flat and still in the middle,
+            // rounding over in a shiny lip at the very edge. The lip's width
+            // wanders around the rim and creeps, barely moving.
+            float t = look.time * 0.035;
+            float2 out = d / max(r, 0.001);
+            float uneven = swell(out * 1.5 + float2(t, 4 - t * 0.7)) - 0.5;
+            float width = 0.15 + 0.11 * uneven + 0.04 * look.level * swell(out * 2.6 + 9 + t * 4);
+            float lip = saturate((r - (1 - width)) / width);
+            float tilt = lip * lip * (3 - 2 * lip) * 1.25;
+            // The middle isn't perfectly level, just enough to look wet.
+            float2 p = d * 0.8 + 3 + t;
+            float e = 0.02, h = swell(p);
+            float2 level = -float2(swell(p + float2(e, 0)) - h, swell(p + float2(0, e)) - h) / e * 0.05;
+            float3 n = normalize(float3(out * sin(tilt) + level, cos(tilt)));
             float3 mirror = float3(2 * n.z * n.xy, 2 * n.z * n.z - 1);
 
-            float light = saturate(dot(n, normalize(float3(-0.4, 0.6, 0.7))));
-            float3 body = look.color.rgb * (0.50 + 0.60 * light);
-            // The rim catches light all the way around, most toward the lamp.
-            float edge = pow(r, 14.0) * (0.35 + 0.65 * saturate(dot(d, normalize(float2(-0.4, 0.8))) * 0.6 + 0.5));
+            float light = dot(n, normalize(float3(-0.4, 0.6, 0.7))) - 0.70;
+            float3 body = look.color.rgb * (1 + 0.55 * light);
             float dark = 1 - max3(look.color.r, look.color.g, look.color.b);
             float3 tint = mix(float3(1), look.color.rgb, 0.15 * (1 - dark));
-            float3 wet = body + tint * (room(mirror) * 0.50 + edge * 0.38);
+            // Only the lip shines, and a faint line all the way around it.
+            float shine = room(mirror) * smoothstep(0.0, 0.35, lip) * 0.75 + pow(lip, 5.0) * 0.12;
+            float3 wet = body + tint * shine;
             float3 color = mix(look.color.rgb, wet, look.shine);
             float alpha = look.color.a * inside;
             return float4(saturate(color) * alpha, alpha);
