@@ -370,7 +370,7 @@ final class FlockSettings {
     /// The normal window's background. Saved, but not part of presets.
     /// Murmur-only mode has no background, whatever this says.
     var windowBackground = UserDefaults.standard.string(forKey: "windowBackground")
-        .flatMap(WindowBackground.init(rawValue:)) ?? .black {
+        .flatMap(WindowBackground.init(rawValue:)) ?? .glass {
         didSet {
             UserDefaults.standard.set(windowBackground.rawValue, forKey: "windowBackground")
             if windowBackground != oldValue { onWindowBackgroundChange?(windowBackground) }
@@ -472,11 +472,11 @@ final class FlockSettings {
 
 /// What's behind the flock in the normal window.
 enum WindowBackground: String, CaseIterable, Identifiable {
-    /// Solid black (the default): looks the same in every recording.
+    /// Solid black: looks the same in every recording.
     case black
     /// A subtle fade from deep navy at the top to black.
     case gradient
-    /// Frosted glass: what's behind the window shows through, blurred.
+    /// Frosted glass (the default): what's behind the window shows through, blurred.
     case glass
 
     var id: String { rawValue }
