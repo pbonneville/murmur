@@ -63,9 +63,9 @@ struct FlockView: View {
                         LiquidDisc(look: LiquidLook(
                             color: SIMD4(shown.backdropRed, shown.backdropGreen, shown.backdropBlue, shown.backdropOpacity),
                             radius: Float(backdropRadius), time: Float((now - Self.opened).truncatingRemainder(dividingBy: 36_000)),
-                            shine: shown.backdropLiquid, level: snapshot.level * snapshot.gather))
+                            shine: shown.backdropLiquid, level: snapshot.level * snapshot.gather), shape: backdrop.shape)
                     } else {
-                        CenteredDisc(radius: backdropRadius).fill(Backdrop.color(shown)).allowsHitTesting(false)
+                        CenteredDisc(radius: backdropRadius, shape: backdrop.shape).fill(Backdrop.color(shown)).allowsHitTesting(false)
                     }
                 }
             }
@@ -228,6 +228,9 @@ struct FlockView: View {
 final class Backdrop {
     private var fitted: Float?
     private var lastTime = 0.0
+    private var flow = PuddleFlow()
+    /// The outline for this frame, set by `radius`.
+    private(set) var shape = PuddleShape.circle
 
     /// The flock's fixed radius in points: the flock guide plus the padding.
     /// A quiet flock stays inside the guide.
@@ -247,6 +250,7 @@ final class Backdrop {
         let scale = Float(ScreenSize.pointsPerUnit), camera = Float(ScreenSize.cameraZ)
         let dt = Float(min(max(now - lastTime, 0), 0.25))
         lastTime = now
+        shape = flow.step(gather: s.gather, randomness: t.puddleRandomness, dt: dt)
 
         // The farthest any dot lands from the center on screen, squared.
         var farthest: Float = 0
@@ -271,14 +275,15 @@ final class Backdrop {
     }
 }
 
-/// A centered circle, no bigger than the view so the window never cuts it
-/// off square.
+/// A centered circle or puddle, no bigger than the view so the window never
+/// cuts it off square.
 private struct CenteredDisc: Shape {
     let radius: CGFloat
+    let shape: PuddleShape
 
     func path(in rect: CGRect) -> Path {
-        let r = min(radius, min(rect.width, rect.height) / 2)
-        return Path(ellipseIn: CGRect(x: rect.midX - r, y: rect.midY - r, width: r * 2, height: r * 2))
+        let fit = shape.fitted(radius: Float(radius), half: Float(min(rect.width, rect.height) / 2))
+        return Path(fit.shape.path(center: CGPoint(x: rect.midX, y: rect.midY), radius: CGFloat(fit.radius)))
     }
 }
 

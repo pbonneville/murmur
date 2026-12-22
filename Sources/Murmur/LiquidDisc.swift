@@ -7,9 +7,10 @@ import SwiftUI
 /// flat in the middle with a rounded, glossy lip, drawn on the graphics chip.
 struct LiquidDisc: NSViewRepresentable {
     let look: LiquidLook
+    let shape: PuddleShape
 
     func makeNSView(context: Context) -> LiquidView { LiquidView() }
-    func updateNSView(_ view: LiquidView, context: Context) { view.show(look) }
+    func updateNSView(_ view: LiquidView, context: Context) { view.show(look, shape: shape) }
 }
 
 /// One frame's worth of the liquid. Matches `Look` in the shader below.
@@ -25,6 +26,12 @@ struct LiquidLook {
     var shine: Float
     /// Claude's loudness, which swells the lip a little.
     var level: Float
+    /// The outline: see `PuddleShape`.
+    var waves = SIMD4<Float>.zero
+    var phases = SIMD4<Float>.zero
+    var ripples = SIMD4<Float>.zero
+    var ripplePhases = SIMD4<Float>.zero
+    var lift: Float = 0
 }
 
 final class LiquidView: NSView {
@@ -44,7 +51,7 @@ final class LiquidView: NSView {
     // The mouse goes to the flock's own drag area.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    func show(_ look: LiquidLook) {
+    func show(_ look: LiquidLook, shape: PuddleShape) {
         let scale = window?.backingScaleFactor ?? 2
         let size = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
         guard let renderer = LiquidRenderer.shared, window != nil, size.width >= 1, size.height >= 1 else { return }
@@ -53,7 +60,10 @@ final class LiquidView: NSView {
         guard let drawable = metal.nextDrawable() else { return }
         // No bigger than the view, so the window never cuts it off square.
         var pixels = look
-        pixels.radius = min(look.radius * Float(scale), Float(min(size.width, size.height)) / 2)
+        let fit = shape.fitted(radius: look.radius * Float(scale), half: Float(min(size.width, size.height)) / 2)
+        pixels.radius = fit.radius
+        (pixels.waves, pixels.phases, pixels.lift) = (fit.shape.waves, fit.shape.phases, fit.shape.lift)
+        (pixels.ripples, pixels.ripplePhases) = (fit.shape.ripples, fit.shape.ripplePhases)
         renderer.draw(pixels, into: drawable.texture)?.present(drawable)
         renderer.commit()
     }
@@ -117,7 +127,7 @@ final class LiquidRenderer {
         #include <metal_stdlib>
         using namespace metal;
 
-        struct Look { float2 size, center; float4 color; float radius, time, shine, level; };
+        struct Look { float2 size, center; float4 color; float radius, time, shine, level; float4 waves, phases, ripples, ripplePhases; float lift; };
 
         vertex float4 corner(uint i [[vertex_id]]) {
             return float4(i == 1 ? 3 : -1, i == 2 ? 3 : -1, 0, 1);
@@ -145,15 +155,23 @@ final class LiquidRenderer {
 
         fragment float4 liquid(float4 at [[position]], constant Look &look [[buffer(0)]]) {
             float2 d = (at.xy - look.center) * float2(1, -1) / look.radius;
-            float r = length(d);
-            float inside = saturate((1 - r) * look.radius + 0.5);
+            // The rim's distance in this direction (a circle, or a puddle with
+            // soft bulges), and how it turns, for which way the lip faces.
+            float far = length(d);
+            const float4 count = float4(2, 3, 4, 5), fine = float4(6, 8, 11, 14);
+            float angle = atan2(d.y, d.x);
+            float4 turn = count * angle + look.phases, wave = fine * angle + look.ripplePhases;
+            float rim = 1 + look.lift + dot(look.waves, cos(turn)) + dot(look.ripples, cos(wave));
+            float bend = -dot(look.waves * count, sin(turn)) - dot(look.ripples * fine, sin(wave));
+            float r = far / rim;
+            float inside = saturate((1 - r) * rim * look.radius + 0.5);
             if (inside <= 0) return 0;
 
             // Like paint poured on a table: flat and still in the middle,
             // rounding over in a shiny lip at the very edge. The lip's width
             // wanders around the rim and creeps, barely moving.
             float t = look.time * 0.035;
-            float2 out = d / max(r, 0.001);
+            float2 out = d / max(far, 0.001);
             float uneven = swell(out * 1.5 + float2(t, 4 - t * 0.7)) - 0.5;
             float width = 0.15 + 0.11 * uneven + 0.04 * look.level * swell(out * 2.6 + 9 + t * 4);
             float lip = saturate((r - (1 - width)) / width);
@@ -162,7 +180,8 @@ final class LiquidRenderer {
             float2 p = d * 0.8 + 3 + t;
             float e = 0.02, h = swell(p);
             float2 level = -float2(swell(p + float2(e, 0)) - h, swell(p + float2(0, e)) - h) / e * 0.05;
-            float3 n = normalize(float3(out * sin(tilt) + level, cos(tilt)));
+            float2 face = normalize(out - float2(-out.y, out.x) * bend / rim);
+            float3 n = normalize(float3(face * sin(tilt) + level, cos(tilt)));
             float3 mirror = float3(2 * n.z * n.xy, 2 * n.z * n.z - 1);
 
             float light = dot(n, normalize(float3(-0.4, 0.6, 0.7))) - 0.70;
