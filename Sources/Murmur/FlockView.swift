@@ -13,6 +13,7 @@ struct FlockView: View {
     /// Opacity of the size guides, eased toward on or off each frame.
     @State private var guideFade = GuideFade()
     @State private var backdrop = Backdrop()
+    @State private var breathClock = BreathClock()
     @State private var pointer = PointerLocator()
     /// Draw 60 times a second while Claude or the user talks, or the orb is
     /// up; 30 for the slow, quiet murmuration, which halves the work.
@@ -42,7 +43,7 @@ struct FlockView: View {
                                            beat: max(meter.beat(at: now), TestSpeech.shared.meter.beat(at: now)),
                                            pointer: shown.mouseReaction > 0 ? pointer.position : nil))
             // The dots and the backdrop swell together, around the center.
-            let breath = shown.breath(at: now, gather: steady.gather)
+            let breath = shown.breath(at: breathClock.step(now: now, perMinute: shown.breathingSpeed), gather: steady.gather)
             let snapshot = steady.scaled(by: breath)
             let backdropRadius = backdrop.radius(around: snapshot, tuning: shown, breath: CGFloat(breath), now: now)
             let wantsLively = snapshot.lively || settings.guidesVisible || guideAlpha > 0.001
@@ -228,6 +229,20 @@ struct FlockView: View {
             return NSColor(hue: hue, saturation: min(max(sat + o.1 * amount, 0), 1),
                            brightness: min(max(b + o.2 * amount, 0), 1), alpha: 1)
         }
+    }
+}
+
+/// Where the breath is, 0...1. Counted up frame by frame, so changing the
+/// speed never makes it jump.
+final class BreathClock {
+    private var phase = 0.0
+    private var lastTime: Double?
+
+    func step(now: Double, perMinute: Float) -> Double {
+        let dt = min(max(now - (lastTime ?? now), 0), 0.25)
+        lastTime = now
+        phase = (phase + dt * Double(perMinute) / 60).truncatingRemainder(dividingBy: 1)
+        return phase
     }
 }
 

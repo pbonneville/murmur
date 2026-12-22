@@ -29,7 +29,7 @@ Good places to start:
 | bigger or smaller dots | `particleSize` for all of them, `flockDotSize` for the flock only (1 is the same as the orb's), `loudSizeBoost` for how much they grow when Claude is loud |
 | sparkle | `shimmer`, with its color in `shimmerRed`, `shimmerGreen`, `shimmerBlue` |
 | how the birds shy from the mouse | `mouseReaction` (0 is off) |
-| looks alive while it's quiet | `breathing` (0 is off): the flock and its backdrop slowly swell and settle |
+| looks alive while it's quiet | `breathing` for how deeply the flock and its backdrop swell and settle (0 is off), `breathingSpeed` in breaths a minute |
 | the circle behind the dots | `backdropOpacity` (0 hides it), `backdropBlur` (frosted glass in murmur-only mode; needs a lower `backdropOpacity`), `backdropLiquid` (1 is poured paint with a shiny edge), `puddleRandomness` (0 keeps the backdrop round), `puddleMotion` (0 holds the puddle still), `backdropPadding` (around the orb) and `flockPadding` (around the flock), and its color in `backdropRed`, `backdropGreen`, `backdropBlue` |
 
 `chaos` and `looseness` overwrite the sliders they control, so set them first and fine-tune after.

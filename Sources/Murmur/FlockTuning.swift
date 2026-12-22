@@ -160,13 +160,15 @@ struct FlockTuning: Codable, Equatable {
     /// How deeply the flock and its backdrop breathe while it's quiet.
     var breathing: Float = 0
 
-    /// How big the breath makes the flock and its backdrop right now, times
-    /// their normal size: 10 percent either way at 1. In takes 2 seconds, out
-    /// takes 3, and it fades away as the dots gather into the orb.
-    func breath(at now: Double, gather: Float) -> Float {
+    /// Breaths a minute.
+    var breathingSpeed: Float = 12
+
+    /// How big the breath makes the flock and its backdrop at this point in
+    /// it (0...1), times their normal size: 10 percent either way at 1. In is
+    /// a little quicker than out, and it fades away as the dots gather.
+    func breath(at phase: Double, gather: Float) -> Float {
         guard breathing > 0 else { return 1 }
-        let p = now.truncatingRemainder(dividingBy: 5) / 5
-        let wave = p < 0.4 ? -cos(.pi * p / 0.4) : cos(.pi * (p - 0.4) / 0.6)
+        let wave = phase < 0.4 ? -cos(.pi * phase / 0.4) : cos(.pi * (phase - 0.4) / 0.6)
         return 1 + 0.1 * breathing * Float(wave) * (1 - min(max(gather, 0), 1))
     }
     /// Extra points around the backdrop, past the farthest the dots reach.
