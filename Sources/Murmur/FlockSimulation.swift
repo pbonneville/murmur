@@ -39,6 +39,13 @@ final class FlockSimulation {
     /// Slow average of loudness; the voice's "onset" is how far the current
     /// level jumps above it (louder syllables).
     private var slowLevel: Float = 0
+    /// How settled into the orb the dots are, 0...1: catches up with `gather`
+    /// over about half a second. Until then they're still arriving.
+    private var settled: Float = 0
+    /// How much the orb is still arriving: the first word finds the dots
+    /// rushing in and nothing louder to compare itself with, so loose springs
+    /// and a full kick would balloon the orb past its size and snap it back.
+    private var arriving: Float { max(gather - settled, 0) }
     /// The user's voice, smoothed, and this frame's bounce from it.
     private var slowListen: Float = 0
     /// The listening bounce: a damped spring the user's voice plucks, so the
@@ -115,6 +122,8 @@ final class FlockSimulation {
             gather = max(target, gather - dt / max(t.gatherRelease, 0.05))
         }
 
+        settled = min(settled + dt / 0.6, gather)
+
         // Blend toward real time as the flock gathers, so the orb snaps in,
         // spins and ripples at its normal pace whatever the Speed.
         // The user's voice: a light bounce, strongest at the start of each
@@ -183,7 +192,7 @@ final class FlockSimulation {
             punchVelocity += (omega * omega * (drive - punch) - 2 * zeta * omega * punchVelocity) * h
             punch += punchVelocity * h
         }
-        let amount = t.voiceBounce * punch * gather
+        let amount = t.voiceBounce * punch * gather * (1 - arriving)
         guard abs(amount) > 0.0005, !points.isEmpty else { return }
         var size: Float = 0
         for p in points { size += simd_length(p) }
@@ -246,7 +255,10 @@ final class FlockSimulation {
         let g = gather
         let flockAmount = 1 - g
         let springK = t.springStrength * g * g
-        let springC = t.springDamping * g
+        // While the dots arrive, damp them enough to stop at their spots; the
+        // slider's own looseness comes in as they settle.
+        let firm = max(t.springDamping, 1.8 * t.springStrength.squareRoot())
+        let springC = (t.springDamping + (firm - t.springDamping) * arriving) * g
         var flockCenter = SIMD3<Float>(repeating: 0)
         for p in positions { flockCenter += p }
         flockCenter /= Float(max(n, 1))
@@ -265,7 +277,7 @@ final class FlockSimulation {
         spinAngle += (t.orbSpin + t.spinWithVoice * level) * dt
         ripplePhase += t.rippleSpeed * dt
         slowLevel += (level - slowLevel) * (1 - exp(-dt / 0.6))
-        let onset = max(level - slowLevel, 0)
+        let onset = max(level - slowLevel, 0) * (1 - arriving)
 
         // Voice drives the geometry: the whole orb swells with loudness,
         // surges outward on louder syllables, and the waves grow with it.
