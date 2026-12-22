@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isMovableByWindowBackground = false
         window.frosted = flockSettings.windowBackground == .glass
         window.glassBlur = flockSettings.glassBlur
+        window.backdropBlur = Double(flockSettings.tuning.backdropBlur)
         window.applyNormalBackground()
         let hosting = NSHostingView(rootView: MeterView(controller: controller, flockSettings: flockSettings))
         // Don't let SwiftUI resize the window to fit its content (a
@@ -64,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         flockSettings.onMurmurOnlyChange = { [weak window] on in window?.setMurmurOnly(on) }
         flockSettings.onWindowBackgroundChange = { [weak window] kind in window?.frosted = kind == .glass }
         flockSettings.onGlassBlurChange = { [weak window] amount in window?.glassBlur = amount }
+        flockSettings.onBackdropBlurChange = { [weak window] amount in window?.backdropBlur = amount }
         let tuning = TuningWindow(settings: flockSettings, mainWindow: { [weak window] in window })
         flockSettings.onTuningPanelChange = { [weak tuning] open in tuning?.setOpen(open) }
         tuningWindow = tuning
@@ -135,6 +137,11 @@ final class MurmurWindow: NSWindow {
     /// How much the glass blurs what's behind it: 0 is clear, 1 the most.
     var glassBlur = 0.55 {
         didSet { applyBlur() }
+    }
+    /// The same in murmur-only mode, where only the backdrop (and the dots)
+    /// cover anything, so the blur takes the backdrop's shape.
+    var backdropBlur = 0.0 {
+        didSet { if backdropBlur != oldValue { applyBlur() } }
     }
     /// No visible title bar: the background and flock fill the whole
     /// window, with the close/minimize/zoom buttons floating at the top left.
@@ -215,8 +222,11 @@ final class MurmurWindow: NSWindow {
     /// The call isn't public; without it the glass is clear, just unblurred.
     private func applyBlur() {
         guard windowNumber > 0, let call = Self.setBlurRadius else { return }
-        let amount = frosted && !isMurmurOnly ? min(max(glassBlur, 0), 1) : 0
-        call(UInt32(windowNumber), Int32((30 * amount).rounded()))
+        let amount = isMurmurOnly ? backdropBlur : frosted ? glassBlur : 0
+        // Never quite 0 in murmur-only mode: once a borderless window's blur
+        // has been 0, macOS blurs its whole square instead of just what's
+        // drawn in it. 1 point is too little to notice.
+        call(UInt32(windowNumber), Int32(max(30 * min(max(amount, 0), 1), isMurmurOnly ? 1 : 0).rounded()))
     }
 
     private static let setBlurRadius: ((UInt32, Int32) -> Void)? = {

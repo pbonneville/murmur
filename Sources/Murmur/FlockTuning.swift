@@ -141,6 +141,9 @@ struct FlockTuning: Codable, Equatable {
     var depthFade: Float = 1.0
     /// A disc behind the dots: 0 is invisible, 1 solid.
     var backdropOpacity: Float = 1 - 0.12231111
+    /// How much the backdrop blurs what's behind Murmur, 0 to 1. Murmur-only
+    /// mode only: the normal window has its own glass.
+    var backdropBlur: Float = 0
     /// The backdrop's surface: 0 is flat color, 1 poured paint with a shiny edge.
     var backdropLiquid: Float = 0
     /// How irregular a puddle the backdrop relaxes into while it's a flock.
@@ -414,6 +417,7 @@ final class FlockSettings {
         }
     }
     @ObservationIgnored var onGlassBlurChange: ((Double) -> Void)?
+    @ObservationIgnored var onBackdropBlurChange: ((Double) -> Void)?
 
     /// The app delegate restyles the window when murmur-only mode changes.
     @ObservationIgnored var onMurmurOnlyChange: ((Bool) -> Void)?

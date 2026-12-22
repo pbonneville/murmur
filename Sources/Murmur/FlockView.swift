@@ -70,6 +70,7 @@ struct FlockView: View {
                 }
             }
             .onChange(of: wantsLively, initial: true) { _, wants in lively = wants }
+            .onChange(of: shown.backdropOpacity > 0.02 ? shown.backdropBlur : 0, initial: true) { _, amount in settings.onBackdropBlurChange?(Double(amount)) }
         }
         .background { PointerAnchor(locator: pointer).allowsHitTesting(false) }
         // Dragging the flock moves the window. Only left-drags on the flock

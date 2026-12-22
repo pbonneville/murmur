@@ -162,6 +162,8 @@ enum SettingsCatalog {
                         help: "Backdrop color: blue amount (0-1). The panel shows the three as one color picker."),
             SettingInfo(key: "backdropOpacity", label: "Backdrop opacity", min: 0, max: 1, isInteger: false,
                         help: "How solid the round backdrop behind the dots is, in the normal window and murmur-only mode. 0 hides it, 1 is fully solid."),
+            SettingInfo(key: "backdropBlur", label: "Backdrop blur", min: 0, max: 1, isInteger: false,
+                        help: "Blurs whatever is behind the backdrop, like frosted glass in its shape, in murmur-only mode (the normal window has its own glass). Lower Backdrop opacity to see through it: around 0.4 tints the glass. 0 is no blur."),
             SettingInfo(key: "backdropLiquid", label: "Backdrop liquid", min: 0, max: 1, isInteger: false,
                         help: "Makes the backdrop look like a puddle of poured paint in its own color (oil in black): flat in the middle, with a shiny, rounded edge that creeps very slowly. 0 is flat color. Backdrop opacity has to be above 0 to see it."),
             SettingInfo(key: "puddleRandomness", label: "Puddle randomness", min: 0, max: 1, isInteger: false,
